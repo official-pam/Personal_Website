@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
+!.env.example
+
+# Full resolution stock source library stays local; optimized assets are in public/
+assets/library/
+docs/references/
