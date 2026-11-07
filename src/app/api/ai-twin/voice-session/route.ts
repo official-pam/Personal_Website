@@ -4,7 +4,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const requestCounts = new Map<string, { count: number; resetAt: number }>();
-const maxSdpLength = 64 * 1024;
+const maxTextLength = 6000;
 
 function jsonError(error: string, status: number) {
   return Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -26,46 +26,54 @@ export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   if (!allowedByRateLimit(ip)) return jsonError('Voice is busy. Please wait a minute and try again.', 429);
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return jsonError('Voice is not connected yet. Please try again later.', 503);
-  if (!request.headers.get('content-type')?.toLowerCase().includes('application/sdp')) {
-    return jsonError('A valid voice session request is required.', 415);
+  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    return jsonError('A valid voice request is required.', 415);
   }
 
-  let sdp: string;
+  let text: string;
   try {
-    sdp = await request.text();
+    const body: unknown = await request.json();
+    text = body && typeof body === 'object' && 'text' in body && typeof body.text === 'string' ? body.text.trim() : '';
   } catch {
-    return jsonError('A valid voice session request is required.', 400);
+    return jsonError('A valid voice request is required.', 400);
   }
-  if (!sdp.trim() || sdp.length > maxSdpLength || !sdp.startsWith('v=')) {
-    return jsonError('A valid voice session request is required.', 400);
+  if (!text || text.length > maxTextLength) {
+    return jsonError(`Please provide text with no more than ${maxTextLength} characters.`, 400);
   }
-
-  const form = new FormData();
-  form.set('sdp', sdp);
-  form.set('session', JSON.stringify({
-    type: 'realtime',
-    model: 'gpt-realtime-2.1',
-    instructions: 'You are the portfolio AI Twin voice. When the visitor asks you to speak supplied text, read it verbatim in a natural, clear voice. Do not add, remove, summarize, or answer the text. Match the language of the supplied text.',
-    audio: { output: { voice: 'marin' } },
-  }));
 
   try {
-    const upstream = await fetch('https://api.openai.com/v1/realtime/calls', {
+    const model = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts';
+    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
+      headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } },
+        },
+      }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(45_000),
     });
-    const answer = await upstream.text();
     if (!upstream.ok) {
       const status = upstream.status === 401 || upstream.status === 403 ? 503 : upstream.status === 429 ? 429 : 502;
       return jsonError(status === 429 ? 'Voice is busy. Please try again shortly.' : 'Voice could not start. Please try again.', status);
     }
-    return new Response(answer, {
-      headers: { 'Content-Type': 'application/sdp', 'Cache-Control': 'no-store' },
+    const result: unknown = await upstream.json();
+    const audio = result && typeof result === 'object' && 'candidates' in result && Array.isArray(result.candidates)
+      ? result.candidates.flatMap((candidate) => candidate && typeof candidate === 'object' && 'content' in candidate && candidate.content && typeof candidate.content === 'object' && 'parts' in candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : []).find((part) => part && typeof part === 'object' && 'inlineData' in part && part.inlineData && typeof part.inlineData === 'object' && 'data' in part.inlineData && typeof part.inlineData.data === 'string')
+      : undefined;
+    if (!audio || !('inlineData' in audio) || !audio.inlineData || typeof audio.inlineData !== 'object' || !('data' in audio.inlineData) || typeof audio.inlineData.data !== 'string') {
+      return jsonError('Voice could not be generated. Please try again.', 502);
+    }
+    const audioBytes = Buffer.from(audio.inlineData.data, 'base64');
+    if (!audioBytes.length) return jsonError('Voice could not be generated. Please try again.', 502);
+    const mimeType = 'mimeType' in audio.inlineData && typeof audio.inlineData.mimeType === 'string' ? audio.inlineData.mimeType : 'audio/wav';
+    return new Response(audioBytes, {
+      headers: { 'Content-Type': mimeType, 'Cache-Control': 'no-store' },
     });
   } catch {
     return jsonError('Voice could not start. Please try again.', 502);

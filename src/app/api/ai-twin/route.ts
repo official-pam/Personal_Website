@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   if (!allowedByRateLimit(ip)) return jsonError('Too many messages. Please wait a minute and try again.', 429);
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return jsonError('The AI Twin is not connected yet. Please try again later.', 503);
 
   let body: unknown;
@@ -65,28 +65,26 @@ export async function POST(request: NextRequest) {
   }
 
   const history = Array.isArray(data.history) ? data.history.slice(-maxHistoryItems) : [];
-  const input = history.flatMap((item) => {
+  const contents = history.flatMap((item) => {
     if (!item || typeof item !== 'object') return [];
     const entry = item as { role?: unknown; content?: unknown };
     if ((entry.role !== 'user' && entry.role !== 'assistant') || typeof entry.content !== 'string') return [];
-    return [{ role: entry.role, content: entry.content.slice(0, maxMessageLength) }];
+    return [{ role: entry.role === 'assistant' ? 'model' : 'user', parts: [{ text: entry.content.slice(0, maxMessageLength) }] }];
   });
-  input.push({ role: 'user', content: data.message.trim() });
+  contents.push({ role: 'user', parts: [{ text: data.message.trim() }] });
 
   try {
-    const upstream = await fetch('https://api.openai.com/v1/responses', {
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        'x-goog-api-key': apiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-6-astra',
-        instructions,
-        input,
-        stream: true,
-        store: false,
-        max_output_tokens: 700,
+        systemInstruction: { parts: [{ text: instructions }] },
+        contents,
+        generationConfig: { maxOutputTokens: 700, temperature: 0.7 },
       }),
       cache: 'no-store',
       signal: AbortSignal.timeout(45_000),
@@ -94,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     if (!upstream.ok) {
       if (upstream.status === 429) return jsonError('The AI Twin is busy right now. Please try again shortly.', 429);
-      if (upstream.status === 401 || upstream.status === 403) return jsonError('The AI Twin connection needs its API settings checked.', 503);
+      if (upstream.status === 400 || upstream.status === 401 || upstream.status === 403) return jsonError('The AI Twin connection needs its Gemini key or model settings checked.', 503);
       return jsonError('The AI Twin could not answer just now. Please try again.', 502);
     }
     if (!upstream.body) return jsonError('The AI Twin could not answer just now. Please try again.', 502);
