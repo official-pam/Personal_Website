@@ -1,34 +1,109 @@
 'use client';
 
-import SketchfabModel from './SketchfabModel';
+import NativeModel, { type NativeModelSpec } from './NativeModel';
 
-const studies=[
- {id:'e6151273e4974faca26728eba40c0066',title:'Animated humanoid robot',label:'01 / AUTONOMOUS SYSTEMS',credit:'HUMANOID ROBOT 01 · VAVTRUDNER · CC BY',source:'https://sketchfab.com/3d-models/humanoid-robot-01-e6151273e4974faca26728eba40c0066'},
- {id:'3d24cf2b6c5d4dc78bbaca4fcdce5c0a',title:'Animated inspection drone',label:'02 / AERIAL ROBOTICS',credit:'FLYING DRONE · NE0NS · CC BY',source:'https://sketchfab.com/3d-models/flying-drone-animation-3d24cf2b6c5d4dc78bbaca4fcdce5c0a'},
- {id:'60d4a042a6eb4a1e944b1af2d4e9368b',title:'Mavic 3 Cine drone',label:'03 / AERIAL SYSTEMS',credit:'MAVIC 3 CINE · AURUMJUDA747 · CC BY',source:'https://sketchfab.com/3d-models/mavic-3-cine-60d4a042a6eb4a1e944b1af2d4e9368b'},
+// Native, self-hosted 3D studies — no external viewer, iframe or branding.
+// The original Sketchfab models are CC BY and downloadable, but Sketchfab's
+// download API requires an account token, so these are equivalent CC0
+// models that could be legitimately fetched, optimised (meshopt) and
+// self-hosted. Credits below name the actual creators; full source and
+// licence records live in public/asset-manifest.json.
+type Study = NativeModelSpec & {
+  label: string;
+  labelDe: string;
+  credit: string;
+  source: string;
+  wide?: boolean;
+};
+
+const studies: Study[] = [
+  {
+    src: '/models/humanoid-robot.glb',
+    title: 'Animated humanoid robot',
+    poster: 'robot',
+    clip: 'Idle',
+    fit: 3.1,
+    initialRotation: 0.35,
+    turntable: true,
+    order: 0,
+    label: '01 / AUTONOMOUS SYSTEMS',
+    labelDe: '01 / AUTONOME SYSTEME',
+    credit: 'ROBOT EXPRESSIVE · TOMÁS LAULHÉ (QUATERNIUS) · CC0',
+    source: 'https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive',
+  },
+  {
+    src: '/models/inspection-drone.glb',
+    title: 'Animated inspection drone',
+    poster: 'drone',
+    clip: 'prop-spin',
+    fit: 3.6,
+    initialRotation: -0.5,
+    float: true,
+    turntable: true,
+    order: 1,
+    label: '02 / AERIAL ROBOTICS',
+    labelDe: '02 / LUFTROBOTIK',
+    credit: 'HEAVY LIFT QUADCOPTER · 3DASSETS.DEV · CC0',
+    source: 'https://3dassets.dev/assets/aircraft-fleet-and-airfield-quadcopter-drone-bf85eb66',
+  },
+  {
+    src: '/models/camera-drone.glb',
+    title: 'Camera quadcopter drone',
+    poster: 'drone',
+    clip: 'rotor-spin',
+    fit: 3.4,
+    initialRotation: 0.55,
+    float: true,
+    turntable: true,
+    order: 2,
+    label: '03 / AERIAL SYSTEMS',
+    labelDe: '03 / LUFTSYSTEME',
+    credit: 'QUADCOPTER CAMERA · 3DASSETS.DEV · CC0',
+    source: 'https://3dassets.dev/assets/robots-and-drones-kit-quadcopter-camera-16e693ab',
+  },
+  {
+    src: '/models/electric-hatchback.glb',
+    title: 'Electric hatchback, rotating',
+    poster: 'car',
+    fit: 4.3,
+    initialRotation: -0.65,
+    turntable: true,
+    order: 3,
+    wide: true,
+    label: '04 / MOBILITY',
+    labelDe: '04 / MOBILITÄT',
+    credit: 'ELECTRIC HATCHBACK · 3DASSETS.DEV · CC0',
+    source: 'https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-electric-hatchback-748be698',
+  },
 ];
-const bmwEmbed='https://sketchfab.com/models/1a5333e7ffec4eaaba597c58719cee15/embed?autostart=1&autospin=0.12&ui_theme=dark&ui_infos=0&ui_controls=0&ui_hint=0&transparent=1&dnt=1';
 
-function ModelCard({model}:{model:typeof studies[number]}){
- return <article className="motion-study motion-interactive">
-  <div className="motion-view">
-   <SketchfabModel uid={model.id} title={model.title} autospin={0.1} fallbackUrl={`https://sketchfab.com/models/${model.id}/embed?autostart=1&autospin=0.1&ui_theme=dark&ui_infos=0&ui_controls=0&ui_hint=0&transparent=1&dnt=1`}/>
-   <span className="motion-state"><i/> LIVE 3D · ANIMATION</span>
-  </div>
-  <div className="motion-caption"><span>{model.label}</span><a href={model.source} target="_blank" rel="noreferrer">{model.credit} ↗</a></div>
- </article>
-}
-
-export default function MechanicalStudy({locale}:{locale:'en'|'de'}){
- const german=locale==='de';
- return <div className="motion-studies" aria-label={german?'Interaktive 3D-Studien zu Robotik und Mobilität':'Interactive 3D studies in robotics and mobility'}>
-  {studies.map(model=><ModelCard key={model.id} model={model}/>)}
-  <article className="motion-study motion-car">
-   <div className="motion-view">
-    <SketchfabModel uid="1a5333e7ffec4eaaba597c58719cee15" title="BMW iX3 3D model, rotating" autospin={0.12} fallbackUrl={bmwEmbed}/>
-    <span className="motion-state"><i/> {german?'DREHENDE STUDIE':'ROTATING STUDY'}</span>
-   </div>
-   <div className="motion-caption"><span>04 / {german?'MOBILITÄT':'MOBILITY'}</span><a href="https://sketchfab.com/3d-models/bmw-ix3-1a5333e7ffec4eaaba597c58719cee15" target="_blank" rel="noreferrer">BMW iX3 · MATTDOESBLENDER · CC BY ↗</a></div>
-  </article>
- </div>
+export default function MechanicalStudy({ locale }: { locale: 'en' | 'de' }) {
+  const german = locale === 'de';
+  return (
+    <div
+      className="motion-studies"
+      aria-label={
+        german
+          ? 'Interaktive 3D-Studien zu Robotik und Mobilität'
+          : 'Interactive 3D studies in robotics and mobility'
+      }
+    >
+      {studies.map((study) => (
+        <article
+          key={study.src}
+          className={study.wide ? 'motion-study motion-car' : 'motion-study motion-interactive'}
+        >
+          <div className="motion-view">
+            <NativeModel spec={study} locale={locale} />
+          </div>
+          <div className="motion-caption">
+            <span>{german ? study.labelDe : study.label}</span>
+            <a href={study.source} target="_blank" rel="noreferrer">
+              {study.credit} ↗
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
 }

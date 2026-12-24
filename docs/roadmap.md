@@ -27,9 +27,9 @@ Brand name: `official_pam`. Signature: `PÄM — Beyond the Interface.` Concept:
 - Keep the hero's abstract mechanical/digital form secondary to the portrait.
 - Use 3D for selected project displays and the AI Twin workspace, with ordinary readable alternatives.
 - Lazy-load scenes, respect reduced motion, support touch/keyboard, and avoid blocking loading screens or constant motion.
-- The portrait-led hero now has a scroll-revealed transparent half-cyborg face model (Sketchfab, CC BY) over the supplied portrait. The human half remains the owner's actual face.
-- The engineering scene now has lazy-loaded animated Sketchfab viewers for a humanoid robot and a flying drone, an auto-rotating Mavic 3 Cine drone, and a rotating BMW iX3 study. Creator credits and CC BY labels are visible beside the models.
-- The BMW model page does not state a year or trim. Keep the visible label to “BMW iX3” until the model is checked against the latest BMW generation; replace it with a licensed current-generation asset if the shape does not match.
+- The portrait-led hero now has a scroll-revealed half-cyborg art layer over the supplied portrait. The human half remains the owner's actual face.
+- The engineering scene now has native, self-hosted animated 3D studies (humanoid robot, two drones, electric hatchback; all CC0) rendered in-site with instant posters and live controls, preloaded on idle so they are already moving when reached. Creator credits and licence labels are visible beside the models. They replaced external Sketchfab embeds (the originals are CC BY/downloadable, but Sketchfab's download API needs an account token).
+- Scrolling is a journey through eight stops (identity → philosophy → engineering → work → timeline → creative → AI Twin → contact) with a path rail, travelling light and per-stop ambient shift. No map or globe.
 
 ## Path 4 — Asset collection and rights
 
@@ -49,4 +49,4 @@ For each project, collect the problem, concept, owner's contribution, technologi
 
 ## Current state and remaining inputs
 
-The bilingual site, supplied portrait, eight-photo robotics gallery, source/license manifest, scroll-revealed cyborg-face layer, animated humanoid and drone 3D studies, Mavic 3 Cine, and rotating BMW study are in the local preview. Real project evidence, verified role/education dates, approved responsibilities, contact links and additional personal media remain to be supplied. These are content dependencies, not facts to fill by inference.
+The bilingual site, supplied portrait, eight-photo robotics gallery, source/license manifest, scroll-revealed cyborg-face layer, native animated humanoid, drone and electric-hatchback 3D studies, and the eight-stop scroll journey are in the local preview. Real project evidence, verified role/education dates, approved responsibilities, contact links and additional personal media remain to be supplied. These are content dependencies, not facts to fill by inference.

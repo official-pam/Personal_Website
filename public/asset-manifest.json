@@ -285,12 +285,14 @@
   },
   {
     "category": "featured-3d-model",
-    "name": "bmw-ix3",
-    "url": "https://sketchfab.com/models/1a5333e7ffec4eaaba597c58719cee15/embed",
-    "page": "https://sketchfab.com/3d-models/bmw-ix3-1a5333e7ffec4eaaba597c58719cee15",
-    "license": "CC Attribution (CC BY)",
-    "author": "MattDoesBlender",
-    "delivery": "External Sketchfab embed with auto-rotation; model page does not specify a year or trim"
+    "name": "electric-hatchback",
+    "url": "https://cdn.3dassets.dev/assets/32496/v1/model.glb",
+    "page": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-electric-hatchback-748be698",
+    "license": "CC0 1.0 Universal",
+    "author": "3DAssets.dev",
+    "delivery": "Self-hosted native GLB at /models/electric-hatchback.glb (meshopt-optimised, decoded at build from models-src/electric-hatchback.glb.b64); replaces the external BMW iX3 Sketchfab embed, whose download API requires an account token",
+    "bytes": 218624,
+    "originalBytes": 1065460
   },
   {
     "category": "featured-3d-model",
@@ -299,28 +301,30 @@
     "page": "https://sketchfab.com/3d-models/cyborg-eye-e3c966590b1a4b97bbf97be436190256",
     "license": "CC Attribution (CC BY)",
     "author": "Introspective",
-    "delivery": "Lazy-loaded transparent Sketchfab viewer; revealed over the supplied portrait during the hero scroll transition",
+    "delivery": "Supplied art reference image revealed over the supplied portrait during the hero scroll transition (not an external 3D viewer)",
     "triangles": "178300"
   },
   {
     "category": "featured-3d-model",
-    "name": "humanoid-robot-01",
-    "url": "https://sketchfab.com/models/e6151273e4974faca26728eba40c0066/embed",
-    "page": "https://sketchfab.com/3d-models/humanoid-robot-01-e6151273e4974faca26728eba40c0066",
-    "license": "CC Attribution (CC BY)",
-    "author": "Vavtrudner",
-    "delivery": "Lazy-loaded animated Sketchfab 3D viewer",
-    "triangles": "150000"
+    "name": "humanoid-robot",
+    "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb",
+    "page": "https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive",
+    "license": "CC0 1.0 Universal",
+    "author": "Tom\u00e1s Laulh\u00e9 (Quaternius), facial morph targets by Don McCurdy",
+    "delivery": "Self-hosted native GLB at /models/humanoid-robot.glb (meshopt-optimised, decoded at build from models-src/humanoid-robot.glb.b64); replaces the external Sketchfab embed",
+    "bytes": 183360,
+    "originalBytes": 463988
   },
   {
     "category": "featured-3d-model",
-    "name": "flying-drone-animation",
-    "url": "https://sketchfab.com/models/3d24cf2b6c5d4dc78bbaca4fcdce5c0a/embed",
-    "page": "https://sketchfab.com/3d-models/flying-drone-animation-3d24cf2b6c5d4dc78bbaca4fcdce5c0a",
-    "license": "CC Attribution (CC BY)",
-    "author": "ne0ns",
-    "delivery": "Lazy-loaded animated Sketchfab 3D viewer",
-    "triangles": "83700"
+    "name": "inspection-drone",
+    "url": "https://cdn.3dassets.dev/assets/32810/v1/model.glb",
+    "page": "https://3dassets.dev/assets/aircraft-fleet-and-airfield-quadcopter-drone-bf85eb66",
+    "license": "CC0 1.0 Universal",
+    "author": "3DAssets.dev",
+    "delivery": "Self-hosted native GLB at /models/inspection-drone.glb (meshopt-optimised, decoded at build from models-src/inspection-drone.glb.b64); replaces the external Sketchfab embed",
+    "bytes": 34548,
+    "originalBytes": 171604
   },
   {
     "category": "industrial-photograph",
@@ -364,12 +368,13 @@
   },
   {
     "category": "featured-3d-model",
-    "name": "mavic-3-cine-drone",
-    "url": "https://sketchfab.com/models/60d4a042a6eb4a1e944b1af2d4e9368b/embed",
-    "page": "https://sketchfab.com/3d-models/mavic-3-cine-60d4a042a6eb4a1e944b1af2d4e9368b",
-    "license": "CC Attribution (CC BY)",
-    "author": "aurumjuda747",
-    "delivery": "Lazy-loaded auto-rotating Sketchfab 3D viewer",
-    "triangles": "127000"
+    "name": "camera-drone",
+    "url": "https://cdn.3dassets.dev/assets/38997/v1/model.glb",
+    "page": "https://3dassets.dev/assets/robots-and-drones-kit-quadcopter-camera-16e693ab",
+    "license": "CC0 1.0 Universal",
+    "author": "3DAssets.dev",
+    "delivery": "Self-hosted native GLB at /models/camera-drone.glb (meshopt-optimised, decoded at build from models-src/camera-drone.glb.b64); replaces the external Mavic 3 Cine Sketchfab embed",
+    "bytes": 13564,
+    "originalBytes": 25692
   }
 ]

@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import dynamic from 'next/dynamic';
 import {useEffect,useRef,useState} from 'react';
 import SocialLinks from './SocialLinks';
+import MechanicalStudy from './MechanicalStudy';
 
 type Locale='en'|'de';
 type ChatMessage={role:'user'|'assistant';content:string};
@@ -70,20 +70,32 @@ const copy={
 
 function splitLines(text:string){return text.split('\n').map((line,i)=><span key={i}>{line}</span>)}
 function MachineStudy(){return <div className="machine" aria-hidden="true"><div className="machine-orbit orbit-a"/><div className="machine-orbit orbit-b"/><div className="machine-core"><div className="core-face"/><div className="core-pin"/></div><div className="machine-caption">FORM STUDY&nbsp; / &nbsp;01</div></div>}
-const MechanicalStudy=dynamic(()=>import('./MechanicalStudy'),{ssr:false,loading:()=> <div className="model-loading" role="status">PREPARING MECHANICAL STUDY</div>});
+// The journey: eight stops the visitor travels through, in order. The rail
+// on the right edge is the path — it fills as you move and names the stop
+// you are at. No map, no globe: the journey is the scroll itself.
+const journeyStops=[
+ {id:'top',en:'Identity',de:'Identität'},
+ {id:'philosophy',en:'Philosophy',de:'Haltung'},
+ {id:'engineering',en:'Engineering',de:'Technik'},
+ {id:'work',en:'Work',de:'Arbeit'},
+ {id:'journey',en:'Timeline',de:'Zeitleiste'},
+ {id:'beyond',en:'Creative',de:'Kreativ'},
+ {id:'ai-twin',en:'AI Twin',de:'AI Twin'},
+ {id:'contact',en:'Contact',de:'Kontakt'},
+];
 const projectLinks:{[key:string]:string|undefined}={'Meta Market Assistant':process.env.NEXT_PUBLIC_META_MARKET_ASSISTANT_URL,'Academic Success':process.env.NEXT_PUBLIC_ACADEMIC_SUCCESS_URL};
 
 export default function Experience({locale}:{locale:Locale}){
  const t=copy[locale];const [menuOpen,setMenuOpen]=useState(false);const [question,setQuestion]=useState('');const [messages,setMessages]=useState<ChatMessage[]>([]);const [pending,setPending]=useState(false);const [chatError,setChatError]=useState('');const [voiceIndex,setVoiceIndex]=useState<number|null>(null);const [voiceError,setVoiceError]=useState('');const voiceAudio=useRef<HTMLAudioElement|null>(null);
- const voiceObjectUrl=useRef<string|null>(null);const feedRef=useRef<HTMLDivElement|null>(null);const [scrolled,setScrolled]=useState(false);const [activeSection,setActiveSection]=useState('');
+ const voiceObjectUrl=useRef<string|null>(null);const feedRef=useRef<HTMLDivElement|null>(null);const [scrolled,setScrolled]=useState(false);const [activeSection,setActiveSection]=useState('top');const journeyFillRef=useRef<HTMLSpanElement|null>(null);const journeyDotRef=useRef<HTMLSpanElement|null>(null);
  const stopVoice=()=>{voiceAudio.current?.pause();voiceAudio.current?.removeAttribute('src');voiceAudio.current?.load();if(voiceObjectUrl.current)URL.revokeObjectURL(voiceObjectUrl.current);voiceObjectUrl.current=null;setVoiceIndex(null)};
  useEffect(()=>()=>{if(voiceObjectUrl.current)URL.revokeObjectURL(voiceObjectUrl.current)},[]);
  useEffect(()=>{const feed=feedRef.current;if(feed)feed.scrollTo({top:feed.scrollHeight,behavior:'smooth'})},[messages,pending]);
  useEffect(()=>{
   let ticking=false;
-  const onScroll=()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{setScrolled(window.scrollY>24);ticking=false})};
+  const onScroll=()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{setScrolled(window.scrollY>24);const max=document.documentElement.scrollHeight-window.innerHeight;const progress=max>0?Math.min(window.scrollY/max,1):0;if(journeyFillRef.current)journeyFillRef.current.style.transform=`scaleY(${progress})`;if(journeyDotRef.current)journeyDotRef.current.style.transform=`translateY(${progress*100}%)`;ticking=false})};
   onScroll();window.addEventListener('scroll',onScroll,{passive:true});
-  const ids=['philosophy','work','journey','beyond','ai-twin'];
+  const ids=journeyStops.map(stop=>stop.id);
   const spy=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)setActiveSection(entry.target.id)}),{rootMargin:'-38% 0px -55% 0px'});
   ids.forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el)});
   const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setMenuOpen(false)};
@@ -132,8 +144,13 @@ export default function Experience({locale}:{locale:Locale}){
    const consume=(block:string)=>{const data=block.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trim()).join('\n');if(!data||data==='[DONE]')return;try{const event=JSON.parse(data);let delta='';if(event.type==='response.output_text.delta'&&typeof event.delta==='string')delta=event.delta;else if(Array.isArray(event.candidates)){delta=event.candidates.flatMap((candidate:{content?:{parts?:Array<{text?:string}>}})=>candidate.content?.parts||[]).map(part=>typeof part.text==='string'?part.text:'').join('')}if(delta){answer+=delta;setMessages(current=>{const next=[...current];const last=next[next.length-1];if(last?.role==='assistant')next[next.length-1]={role:'assistant',content:answer};return next})}else if(event.type==='error'||event.type==='response.failed'||event.error)throw new Error(t.twinUnavailable)}catch(error){if(error instanceof SyntaxError)return;throw error}};
    while(true){const {value:chunk,done}=await reader.read();buffer+=decoder.decode(chunk||new Uint8Array(),{stream:!done});const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||'';for(const block of blocks)consume(block);if(done)break}if(!answer)throw new Error(t.twinUnavailable)
   }catch(error){setChatError(error instanceof Error?error.message:t.twinUnavailable);setMessages(current=>current[current.length-1]?.role==='assistant'?current.slice(0,-1):current)}finally{setPending(false)}}
- return <main className="experience" lang={locale}>
-  <a className="skip-link" href="#philosophy">{locale==='en'?'Skip to content':'Zum Inhalt springen'}</a><div className="scroll-progress" aria-hidden="true"/>
+ const activeStop=Math.max(journeyStops.findIndex(stop=>stop.id===activeSection),0);
+ return <main className="experience" lang={locale} data-journey-stop={activeSection} style={{'--stop-index':activeStop} as React.CSSProperties}>
+  <a className="skip-link" href="#philosophy">{locale==='en'?'Skip to content':'Zum Inhalt springen'}</a><div className="scroll-progress" aria-hidden="true"/><div className="journey-ambient" aria-hidden="true"/>
+  <nav className="journey-rail" aria-label={locale==='en'?'Journey stops':'Stationen der Reise'}>
+   <span className="journey-path" aria-hidden="true"><span className="journey-fill" ref={journeyFillRef}/><span className="journey-traveller" ref={journeyDotRef}><i/></span></span>
+   {journeyStops.map((stop,i)=><a key={stop.id} href={'#'+stop.id} className={activeSection===stop.id?'journey-stop is-active':'journey-stop'} aria-current={activeSection===stop.id?'true':undefined} aria-label={`${String(i+1).padStart(2,'0')} — ${locale==='en'?stop.en:stop.de}`}><span className="journey-stop-label">{String(i+1).padStart(2,'0')} · {locale==='en'?stop.en:stop.de}</span><i/></a>)}
+  </nav>
   <header className={scrolled?'topbar is-scrolled':'topbar'}><Link className="wordmark" href="/en" aria-label="official_pam homepage">official_pam</Link><nav className={menuOpen?'nav-links nav-open':'nav-links'} aria-label="Main navigation">{t.nav.map((item,i)=><a key={item} href={'#'+navIds[i]} className={activeSection===navIds[i]?'is-active':undefined} aria-current={activeSection===navIds[i]?'true':undefined} onClick={()=>setMenuOpen(false)}>{item}</a>)}<a href="#ai-twin" className={activeSection==='ai-twin'?'nav-ai is-active':'nav-ai'}>AI Twin <span>↗</span></a></nav><div className="top-actions"><Link className="locale-switch" href={locale==='en'?'/de':'/en'} aria-label={locale==='en'?'Auf Deutsch':'Switch to English'}>{t.language}</Link><button className="menu-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen?t.close:t.menu}><span/><span/></button></div></header>
 
   <section className="hero" id="top"><div className="hero-image"><div className="portrait-mat"><div className="portrait-inner"><Image src="/images/pam-portrait.png" alt="John Pam Emmanuel" fill priority fetchPriority="high" quality={82} sizes="(max-width: 700px) 92vw, 58vw"/><div className="hero-helmet-layer" aria-hidden="true"><Image src="/images/pam-cyborg-reference.jpg" alt="" fill loading="lazy" fetchPriority="low" quality={72} sizes="(max-width: 700px) 69vw, 43vw"/></div><div className="portrait-annotation"><span>OFFICIAL_PAM / THE MIND BEHIND THE MACHINES</span><span>01 — IDENTITY</span></div><span className="hero-model-credit">HUMAN × MACHINE · SUPPLIED ART REFERENCE</span></div></div><span className="hero-index">{t.index}</span></div><div className="hero-copy"><p className="overline"><i/> {t.eyebrow}</p><h1>{t.name}<br/><em>{t.surname}</em></h1><p className="hero-position">{t.position}</p><p className="hero-desc">{t.descriptor}</p><div className="hero-actions"><a className="button button-light" href="#work">{t.work}<span>↗</span></a><a className="text-link" href="#philosophy">{t.about}<span>↓</span></a></div><a className="scroll-cue" href="#philosophy"><span className="scroll-line"/>{t.scroll}</a></div><div className="hero-transition" aria-hidden="true"><span>_P&nbsp; / &nbsp;THE MIND BEHIND THE MACHINES</span><p>{locale==='en'?'THINK BEYOND THE OBVIOUS.':'DENKE ÜBER DAS OFFENSICHTLICHE HINAUS.'}</p><span>ENGINEERING&nbsp; · &nbsp;INTELLIGENCE&nbsp; · &nbsp;CREATIVITY</span></div><span className="hero-counter">01 <b>/</b> 08</span><span className="hero-side-note">OFFICIAL_PAM&nbsp; / &nbsp;BEYOND THE INTERFACE</span></section>
