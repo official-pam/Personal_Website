@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "predev": "node scripts/decode-assets.mjs",
+    "prebuild": "node scripts/decode-assets.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",
