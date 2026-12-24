@@ -84,13 +84,27 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: '#000000',
-  colorScheme: 'dark',
+  colorScheme: 'dark light',
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
-      <body>{children}</body>
+    <html
+      lang="en"
+      className={`${sans.variable} ${serif.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <body>
+        {/* Dark is the brand default; a saved light choice applies before
+            first paint so there is never a flash of the wrong theme. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('pam-theme');var d=document.documentElement;d.dataset.theme=t==='light'?'light':'dark';d.style.colorScheme=d.dataset.theme;if(d.dataset.theme==='light'){var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#f5f3ee')}}catch(e){document.documentElement.dataset.theme='dark'}",
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

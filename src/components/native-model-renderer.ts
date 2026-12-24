@@ -16,6 +16,8 @@ export type NativeModelOptions = {
   initialRotation: number;
   /** Slow turntable while playing. */
   turntable?: boolean;
+  /** Auto-rotation allowed (false under prefers-reduced-motion). */
+  autoRotate?: boolean;
   /** Camera height for this study. */
   cameraY?: number;
 };
@@ -23,6 +25,8 @@ export type NativeModelOptions = {
 export type NativeModelHandle = {
   setPlaying: (playing: boolean) => void;
   setUserRotation: (radians: number) => void;
+  /** While dragging, auto-rotation pauses; it resumes after a short idle. */
+  setDragging: (dragging: boolean) => void;
   reset: () => void;
   dispose: () => void;
 };
@@ -61,7 +65,11 @@ export async function mountNativeModel(
   const renderer = new THREE.WebGLRenderer({
     antialias: true, alpha: true, powerPreference: 'low-power',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  // Adaptive resolution: phones start lower (the five canvases share one
+  // GPU) and step down further if frames run long, instead of janking.
+  const smallScreen = window.matchMedia('(max-width: 700px)').matches;
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, smallScreen ? 1.4 : 1.75);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -86,7 +94,7 @@ export async function mountNativeModel(
   const key = new THREE.DirectionalLight(0xffffff, 2.6);
   key.position.set(3.5, 5.5, 4);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(smallScreen ? 512 : 1024, smallScreen ? 512 : 1024);
   key.shadow.camera.left = -3.4;
   key.shadow.camera.right = 3.4;
   key.shadow.camera.top = 3.4;
@@ -103,6 +111,23 @@ export async function mountNativeModel(
   const fill = new THREE.DirectionalLight(0xdfe8ff, 0.5);
   fill.position.set(-4, 1.2, 4.5);
   scene.add(fill);
+  const hemi = scene.children.find(
+    (child): child is THREE.HemisphereLight => child instanceof THREE.HemisphereLight,
+  );
+  // Card scenes follow the site theme: brighter studio, softer shadow and
+  // a paler ground glow in light mode so models sit naturally on white.
+  const applyTheme = () => {
+    const light = document.documentElement.dataset.theme === 'light';
+    renderer.toneMappingExposure = light ? 1.02 : 1.08;
+    scene.environmentIntensity = light ? 0.8 : 0.55;
+    if (hemi) hemi.intensity = light ? 1.05 : 0.75;
+    key.intensity = light ? 2.2 : 2.6;
+    violet.intensity = light ? 10 : 22;
+    rim.intensity = light ? 0.8 : 1.25;
+  };
+  applyTheme();
+  const onTheme = () => applyTheme();
+  window.addEventListener('pam-theme', onTheme);
 
   const turntable = new THREE.Group();
   scene.add(turntable);
@@ -112,12 +137,23 @@ export async function mountNativeModel(
   const bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
   const centre = bounds.getCenter(new THREE.Vector3());
-  const aspect = (container.clientWidth || 1) / (container.clientHeight || 1);
-  const fitScale = Math.min(1, Math.max(0.72, aspect / 1.05));
-  const scale = (options.fit * fitScale) / Math.max(size.x, size.y, size.z);
+  const scale = options.fit / Math.max(size.x, size.y, size.z);
   model.scale.setScalar(scale);
   model.position.set(-centre.x * scale, -centre.y * scale, -centre.z * scale);
   turntable.add(model);
+  // Clip-proof framing: the camera sits far enough back for the model's
+  // full rotation sweep (horizontal diagonal + height) at any card aspect,
+  // so nothing is ever cropped by the card edge mid-turn or mid-scroll.
+  const sweepRadius = 0.5 * Math.hypot(size.x, size.z) * scale;
+  const halfHeight = (size.y * scale) / 2;
+  const frameCamera = (aspect: number) => {
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const forHeight = (halfHeight * 1.14) / tanHalfFov;
+    const forWidth = (sweepRadius * 1.1) / (tanHalfFov * Math.max(aspect, 0.4));
+    camera.position.z = Math.max(forHeight, forWidth) + sweepRadius * 0.55;
+    camera.position.y = options.cameraY ?? 0.85;
+    camera.lookAt(0, 0, 0);
+  };
 
   const groundY = -(size.y * scale) / 2 - 0.03;
   const shadowCatcher = new THREE.Mesh(
@@ -131,52 +167,113 @@ export async function mountNativeModel(
   const disc = groundGlow();
   disc.position.y = groundY - 0.01;
   scene.add(disc);
+  const applyGroundTheme = () => {
+    const light = document.documentElement.dataset.theme === 'light';
+    (shadowCatcher.material as THREE.ShadowMaterial).opacity = light ? 0.22 : 0.42;
+    (disc.material as THREE.MeshBasicMaterial).opacity = light ? 0.55 : 1;
+  };
+  applyGroundTheme();
+  const onThemeGround = () => applyGroundTheme();
+  window.addEventListener('pam-theme', onThemeGround);
 
   let playing = state.playing;
   let userRotation = state.userRotation;
   let spin = 0;
+  let spinSpeed = 0;
+  let dragging = false;
+  let resumeAt = 0;
   let animTime = 0;
-  let visible = true;
+  let visible = false;
   let disposed = false;
   let frame = 0;
   let last = performance.now();
+  let frameTimeTotal = 0;
+  let frameCount = 0;
 
+  let lastWidth = 0;
+  let lastHeight = 0;
   const resize = () => {
     const width = container.clientWidth || 1;
     const height = container.clientHeight || 1;
+    // Ignore sub-pixel / toolbar wobble: the card aspect is fixed in CSS,
+    // so a resize during scroll should never rebuild the drawing buffer.
+    if (Math.abs(width - lastWidth) < 2 && Math.abs(height - lastHeight) < 2) return;
+    lastWidth = width;
+    lastHeight = height;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    frameCamera(camera.aspect);
   };
   resize();
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
 
-  const visibility = new IntersectionObserver(
-    (entries) => {
-      visible = entries.some((entry) => entry.isIntersecting);
-      last = performance.now();
-    },
-    { threshold: 0.04 },
-  );
-  visibility.observe(container);
-
-  built.update(0);
   const render = (now: number) => {
     if (disposed) return;
     frame = requestAnimationFrame(render);
     const delta = Math.min((now - last) / 1000, 0.05);
     last = now;
-    if (!visible || document.hidden) return;
+    if (document.hidden) return;
+    // Adaptive resolution step-down under sustained load.
+    frameTimeTotal += delta;
+    frameCount += 1;
+    if (frameCount >= 90) {
+      const average = frameTimeTotal / frameCount;
+      frameTimeTotal = 0;
+      frameCount = 0;
+      if (average > 0.026 && pixelRatio > 1) {
+        pixelRatio = Math.max(1, pixelRatio - 0.25);
+        renderer.setPixelRatio(pixelRatio);
+        lastWidth = 0;
+        resize();
+      }
+    }
     if (playing) {
       animTime += delta;
-      if (options.turntable) spin += delta * 0.3;
+      // Unmistakable rotary motion: ~0.55 rad/s turntable, easing in,
+      // pausing while the visitor drags and resuming after a short idle.
+      const targetSpeed =
+        options.turntable && options.autoRotate !== false && !dragging && now >= resumeAt
+          ? 0.55
+          : 0;
+      spinSpeed += (targetSpeed - spinSpeed) * Math.min(1, delta * 2.4);
+      spin += delta * spinSpeed;
+    } else {
+      spinSpeed = 0;
     }
     built.update(animTime);
     turntable.rotation.y = options.initialRotation + spin + userRotation;
     renderer.render(scene, camera);
   };
-  frame = requestAnimationFrame(render);
+  const startLoop = () => {
+    if (disposed || frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(render);
+  };
+  const stopLoop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  // Render only while near the viewport (200px early so it is already
+  // moving on arrival); off-screen canvases cost nothing at all.
+  const visibility = new IntersectionObserver(
+    (entries) => {
+      visible = entries.some((entry) => entry.isIntersecting);
+      if (visible) startLoop();
+      else stopLoop();
+    },
+    { rootMargin: '200px 0px', threshold: 0 },
+  );
+  visibility.observe(container);
+  const onVisibilityChange = () => {
+    if (document.hidden) stopLoop();
+    else if (visible) startLoop();
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  built.update(0);
+  renderer.render(scene, camera);
 
   return {
     setPlaying(next) {
@@ -186,15 +283,22 @@ export async function mountNativeModel(
     setUserRotation(radians) {
       userRotation = radians;
     },
+    setDragging(next) {
+      dragging = next;
+      if (!next) resumeAt = performance.now() + 2600;
+    },
     reset() {
       spin = 0;
       userRotation = 0;
     },
     dispose() {
       disposed = true;
-      cancelAnimationFrame(frame);
+      stopLoop();
       resizeObserver.disconnect();
       visibility.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pam-theme', onTheme);
+      window.removeEventListener('pam-theme', onThemeGround);
       scene.traverse((node) => {
         if (node instanceof THREE.Mesh) {
           node.geometry.dispose();

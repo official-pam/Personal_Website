@@ -5,6 +5,7 @@ import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import SocialLinks from './SocialLinks';
 import MechanicalStudy from './MechanicalStudy';
+import {playLanding,playTick,playWhoosh,restoreSoundPreference,setSoundEnabled,updateHum} from './soft-sound';
 
 type Locale='en'|'de';
 type ChatMessage={role:'user'|'assistant';content:string};
@@ -88,6 +89,10 @@ const projectLinks:{[key:string]:string|undefined}={'Meta Market Assistant':proc
 export default function Experience({locale}:{locale:Locale}){
  const t=copy[locale];const [menuOpen,setMenuOpen]=useState(false);const [question,setQuestion]=useState('');const [messages,setMessages]=useState<ChatMessage[]>([]);const [pending,setPending]=useState(false);const [chatError,setChatError]=useState('');const [voiceIndex,setVoiceIndex]=useState<number|null>(null);const [voiceError,setVoiceError]=useState('');const voiceAudio=useRef<HTMLAudioElement|null>(null);
  const voiceObjectUrl=useRef<string|null>(null);const feedRef=useRef<HTMLDivElement|null>(null);const [scrolled,setScrolled]=useState(false);const [activeSection,setActiveSection]=useState('top');const journeyFillRef=useRef<HTMLSpanElement|null>(null);const journeyDotRef=useRef<HTMLSpanElement|null>(null);
+ const [theme,setTheme]=useState<'dark'|'light'>('dark');const [soundOn,setSoundOn]=useState(false);
+ useEffect(()=>{setTheme(document.documentElement.dataset.theme==='light'?'light':'dark');setSoundOn(restoreSoundPreference())},[]);
+ const toggleTheme=()=>{const next=theme==='dark'?'light':'dark';setTheme(next);document.documentElement.dataset.theme=next;document.documentElement.style.colorScheme=next;try{window.localStorage.setItem('pam-theme',next)}catch{}const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',next==='light'?'#f5f3ee':'#000000');window.dispatchEvent(new CustomEvent('pam-theme',{detail:next}));playTick()};
+ const toggleSound=()=>{setSoundOn(setSoundEnabled(!soundOn))};
  const stopVoice=()=>{voiceAudio.current?.pause();voiceAudio.current?.removeAttribute('src');voiceAudio.current?.load();if(voiceObjectUrl.current)URL.revokeObjectURL(voiceObjectUrl.current);voiceObjectUrl.current=null;setVoiceIndex(null)};
  useEffect(()=>()=>{if(voiceObjectUrl.current)URL.revokeObjectURL(voiceObjectUrl.current)},[]);
  useEffect(()=>{const feed=feedRef.current;if(feed)feed.scrollTo({top:feed.scrollHeight,behavior:'smooth'})},[messages,pending]);
@@ -100,37 +105,65 @@ export default function Experience({locale}:{locale:Locale}){
   // prefers-reduced-motion. The rail traveller is the plane on its route.
   const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sections=Array.from(document.querySelectorAll<HTMLElement>('.experience > .section'));
-  let lastY=window.scrollY;let velocity=0;let frame=0;let running=false;
+  // Stability ("clip, damp, stabilise"): the Engineering stop is very tall
+  // and holds five WebGL cards. Tilting the whole section while sliding
+  // through it made the models wobble, crop and feel unstable, so the
+  // flight transform is damped to zero whenever the 3D studies are anywhere
+  // near the viewport — the cards sit rock-steady — while every other stop
+  // banks a little more strongly than before so the flight stays readable.
+  const engineering=document.getElementById('engineering');
+  const motionZone=document.querySelector<HTMLElement>('.motion-zone');
+  let lastY=window.scrollY;let velocity=0;let nitro=0;let frame=0;let running=false;
   const clamp=(value:number,min:number,max:number)=>Math.min(Math.max(value,min),max);
   const renderFlight=()=>{
     running=false;
     const y=window.scrollY;const dy=y-lastY;lastY=y;
-    velocity=velocity*0.82+dy*0.18;
+    // Critically-damped velocity: no jitter feeding the bank angle.
+    velocity+=(dy-velocity)*0.16;
     setScrolled(y>24);
     const max=document.documentElement.scrollHeight-window.innerHeight;
     const progress=max>0?Math.min(y/max,1):0;
     if(journeyFillRef.current)journeyFillRef.current.style.transform=`scaleY(${progress})`;
-    const bank=reduceMotion?0:clamp(velocity*0.045,-2.4,2.4);
+    const bank=reduceMotion?0:clamp(velocity*0.06,-3.4,3.4);
+    // Nitro follows speed with its own smoothing so the flame grows and
+    // dies like a throttle, not a switch.
+    const nitroTarget=reduceMotion?0:clamp((Math.abs(velocity)-2.2)/26,0,1);
+    nitro+=(nitroTarget-nitro)*0.14;
     if(journeyDotRef.current){
       journeyDotRef.current.style.transform=`translateY(${progress*100}%)`;
-      journeyDotRef.current.style.setProperty('--plane-bank',`${clamp(velocity*0.55,-26,26)}deg`);
-      journeyDotRef.current.style.setProperty('--plane-heading',velocity<-0.6?'-45deg':'135deg');
+      journeyDotRef.current.style.setProperty('--plane-bank',`${clamp(velocity*0.7,-30,30)}deg`);
+      journeyDotRef.current.style.setProperty('--plane-heading',velocity<-0.6?'-90deg':'90deg');
+      journeyDotRef.current.style.setProperty('--nitro',nitro.toFixed(3));
     }
+    updateHum(velocity);
+    if(Math.abs(velocity)>17)playWhoosh(clamp(Math.abs(velocity)/42,0,1));
     if(!reduceMotion){
       const vh=window.innerHeight;
-      sections.forEach(section=>{
-        const rect=section.getBoundingClientRect();
+      // How close the 3D studies are: 1 = in/near view (fully damped).
+      let damp=0;
+      if(motionZone){
+        const zone=motionZone.getBoundingClientRect();
+        const distance=zone.bottom<0?-zone.bottom:zone.top>vh?zone.top-vh:0;
+        damp=clamp(1-distance/(vh*0.85),0,1);
+        damp=damp*damp*(3-2*damp);
+      }
+      // Read every rect first, then write transforms: no layout thrash.
+      const rects=sections.map(section=>section.getBoundingClientRect());
+      sections.forEach((section,index)=>{
+        const rect=rects[index];
         const d=clamp((rect.top+rect.height/2-vh/2)/vh,-1.6,1.6);
-        if(Math.abs(d)>=1.55){section.style.transform='';return}
+        if(Math.abs(d)>=1.55){if(section.style.transform)section.style.transform='';return}
         const falloff=Math.max(0,1-Math.abs(d)/1.45);
-        const pitch=(d*2.7).toFixed(3);
-        const roll=(bank*falloff).toFixed(3);
-        const scale=(1-Math.abs(d)*0.013).toFixed(4);
-        const lift=(d*16*falloff).toFixed(2);
+        const stable=section===engineering?1-damp:1;
+        if(stable<0.02){if(section.style.transform)section.style.transform='';return}
+        const pitch=(clamp(d,-1,1)*3.3*(1-Math.abs(d)*0.22)*stable).toFixed(3);
+        const roll=(bank*falloff*stable).toFixed(3);
+        const scale=(1-Math.abs(d)*0.014*stable).toFixed(4);
+        const lift=(d*18*falloff*stable).toFixed(2);
         section.style.transform=`perspective(1300px) translateY(${lift}px) rotateX(${pitch}deg) rotateZ(${roll}deg) scale(${scale})`;
       });
     }
-    if(Math.abs(velocity)>0.08){running=true;frame=requestAnimationFrame(renderFlight)}
+    if(Math.abs(velocity)>0.08||nitro>0.01){running=true;frame=requestAnimationFrame(renderFlight)}
   };
   const onScroll=()=>{if(!running){running=true;frame=requestAnimationFrame(renderFlight)}};
   renderFlight();window.addEventListener('scroll',onScroll,{passive:true});
@@ -139,11 +172,15 @@ export default function Experience({locale}:{locale:Locale}){
   const spy=new IntersectionObserver(entries=>entries.forEach(entry=>{
    if(!entry.isIntersecting)return;
    setActiveSection(entry.target.id);
-   if(!reduceMotion&&entry.target.id!==landedId){
+   if(entry.target.id!==landedId){
      landedId=entry.target.id;
-     const el=entry.target as HTMLElement;
-     el.classList.remove('just-landed');void el.offsetWidth;el.classList.add('just-landed');
-     window.setTimeout(()=>el.classList.remove('just-landed'),980);
+     playLanding();
+     // No touchdown settle on Engineering: the 3D cards stay rock-steady.
+     if(!reduceMotion&&entry.target.id!=='engineering'){
+       const el=entry.target as HTMLElement;
+       el.classList.remove('just-landed');void el.offsetWidth;el.classList.add('just-landed');
+       window.setTimeout(()=>el.classList.remove('just-landed'),980);
+     }
    }
   }),{rootMargin:'-38% 0px -55% 0px'});
   ids.forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el)});
@@ -180,8 +217,7 @@ export default function Experience({locale}:{locale:Locale}){
      .fromTo('.hero-helmet-layer',{clipPath:'inset(0 0 0 100%)',autoAlpha:0},{clipPath:'inset(0)',autoAlpha:1,duration:1.1,ease:'none'},0)
      .fromTo('.hero-model-credit',{autoAlpha:0},{autoAlpha:1,duration:.48,ease:'none'},.48)
     .to('.hero-transition',{autoAlpha:1,y:0,ease:'none'},.24)
-    .to('.hero-counter',{autoAlpha:0,ease:'none'},.12)
-    .to('.hero',{backgroundColor:'#000',ease:'none'},.35);
+    .to('.hero-counter',{autoAlpha:0,ease:'none'},.12);
    },root);
   });
   return()=>{cancelled=true;context?.revert()};
@@ -197,10 +233,10 @@ export default function Experience({locale}:{locale:Locale}){
  return <main className="experience" lang={locale} data-journey-stop={activeSection} style={{'--stop-index':activeStop} as React.CSSProperties}>
   <a className="skip-link" href="#philosophy">{locale==='en'?'Skip to content':'Zum Inhalt springen'}</a><div className="scroll-progress" aria-hidden="true"/><div className="journey-ambient" aria-hidden="true"/>
   <nav className="journey-rail" aria-label={locale==='en'?'Journey stops':'Stationen der Reise'}>
-   <span className="journey-path" aria-hidden="true"><span className="journey-fill" ref={journeyFillRef}/><span className="journey-traveller" ref={journeyDotRef}><svg className="journey-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"/></svg></span></span>
+   <span className="journey-path" aria-hidden="true"><span className="journey-fill" ref={journeyFillRef}/><span className="journey-traveller" ref={journeyDotRef}><span className="journey-plane-wrap" aria-hidden="true"><svg className="journey-plane" viewBox="-46 -26 112 52" aria-hidden="true"><defs><linearGradient id="plane-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset=".38" stopColor="#d9d4e8"/><stop offset=".72" stopColor="#8f87ad"/><stop offset="1" stopColor="#4c4568"/></linearGradient><linearGradient id="plane-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c4b5fd"/><stop offset="1" stopColor="#5b21b6"/></linearGradient><linearGradient id="nitro-outer" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stopColor="#f97316"/><stop offset=".55" stopColor="#a855f7"/><stop offset="1" stopColor="#7c3aed" stopOpacity="0"/></linearGradient><linearGradient id="nitro-core" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stopColor="#fff7ed"/><stop offset=".5" stopColor="#fdba74"/><stop offset="1" stopColor="#c084fc" stopOpacity="0"/></linearGradient></defs><g className="nitro-flame"><path className="nitro-layer nitro-outer" d="M2 0 L-44 -7.5 Q-30 0 -44 7.5 Z" fill="url(#nitro-outer)"/><path className="nitro-layer nitro-mid" d="M2 0 L-32 -4.6 Q-22 0 -32 4.6 Z" fill="url(#nitro-core)" opacity=".85"/><path className="nitro-layer nitro-core" d="M2 0 L-19 -2.4 Q-13 0 -19 2.4 Z" fill="#ffffff" opacity=".95"/><circle className="nitro-spark spark-1" cx="-14" cy="-5" r="1.6" fill="#fdba74"/><circle className="nitro-spark spark-2" cx="-20" cy="4" r="1.3" fill="#c084fc"/><circle className="nitro-spark spark-3" cx="-27" cy="-2" r="1.1" fill="#f97316"/><circle className="nitro-spark spark-4" cx="-10" cy="6" r="1.2" fill="#e9d5ff"/></g><g className="plane-body"><path d="M14 -3 L2 -17 Q0 -19.5 3 -19 L16 -6 Z" fill="url(#plane-wing)"/><path d="M8 -4 L-3 -14 Q-5 -16.5 -1.5 -16 L10 -6 Z" fill="#6d28d9"/><path d="M4 0 Q6 -6.5 18 -7.5 L44 -4.5 Q60 -2.5 63 0 Q60 2.5 44 4.5 L18 7.5 Q6 6.5 4 0 Z" fill="url(#plane-body)"/><path d="M10 -5.6 Q30 -7.6 48 -4.2 Q30 -5.4 12 -3.4 Z" fill="#ffffff" opacity=".75"/><path d="M42 -4.6 Q52 -3.6 57 -1.2 L46 -0.6 Q42 -2.4 42 -4.6 Z" fill="#1e1b2e"/><path d="M44 -4.2 Q50 -3.4 54 -1.8 L47 -1.4 Q44.5 -2.8 44 -4.2 Z" fill="#a5f3fc" opacity=".85"/><circle cx="36" cy="-1.6" r="1.35" fill="#2e2a45"/><circle cx="30" cy="-1.9" r="1.35" fill="#2e2a45"/><circle cx="24" cy="-2.1" r="1.35" fill="#2e2a45"/><circle cx="18" cy="-2.2" r="1.35" fill="#2e2a45"/><path d="M6 1.8 L40 3.4 L40 4.6 L8 4.2 Z" fill="#7c3aed" opacity=".8"/><path d="M26 3 L8 19 Q5.5 21.5 9 21.8 L34 6 Z" fill="url(#plane-wing)"/><path d="M26 3 L14 15.5 L20 15.8 L32 5 Z" fill="#4c1d95" opacity=".55"/><rect x="1" y="-3.4" width="6" height="6.8" rx="2.4" fill="#37304f"/><ellipse cx="2.4" cy="0" rx="1.7" ry="2.9" fill="#17132a"/><ellipse className="nitro-glow" cx="1.6" cy="0" rx="2.6" ry="3.6" fill="#fb923c"/></g></svg></span></span></span>
    {journeyStops.map((stop,i)=><a key={stop.id} href={'#'+stop.id} className={activeSection===stop.id?'journey-stop is-active':'journey-stop'} aria-current={activeSection===stop.id?'true':undefined} aria-label={`${String(i+1).padStart(2,'0')} — ${locale==='en'?stop.en:stop.de}`}><span className="journey-stop-label">{String(i+1).padStart(2,'0')} · {locale==='en'?stop.en:stop.de}</span><i/></a>)}
   </nav>
-  <header className={scrolled?'topbar is-scrolled':'topbar'}><Link className="wordmark" href="/en" aria-label="official_pam homepage">official_pam</Link><nav className={menuOpen?'nav-links nav-open':'nav-links'} aria-label="Main navigation">{t.nav.map((item,i)=><a key={item} href={'#'+navIds[i]} className={activeSection===navIds[i]?'is-active':undefined} aria-current={activeSection===navIds[i]?'true':undefined} onClick={()=>setMenuOpen(false)}>{item}</a>)}<a href="#ai-twin" className={activeSection==='ai-twin'?'nav-ai is-active':'nav-ai'}>AI Twin <span>↗</span></a></nav><div className="top-actions"><Link className="locale-switch" href={locale==='en'?'/de':'/en'} aria-label={locale==='en'?'Auf Deutsch':'Switch to English'}>{t.language}</Link><button className="menu-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen?t.close:t.menu}><span/><span/></button></div></header>
+  <header className={scrolled?'topbar is-scrolled':'topbar'}><Link className="wordmark" href="/en" aria-label="official_pam homepage">official_pam</Link><nav className={menuOpen?'nav-links nav-open':'nav-links'} aria-label="Main navigation">{t.nav.map((item,i)=><a key={item} href={'#'+navIds[i]} className={activeSection===navIds[i]?'is-active':undefined} aria-current={activeSection===navIds[i]?'true':undefined} onClick={()=>setMenuOpen(false)}>{item}</a>)}<a href="#ai-twin" className={activeSection==='ai-twin'?'nav-ai is-active':'nav-ai'}>AI Twin <span>↗</span></a></nav><div className="top-actions"><button type="button" className="top-toggle theme-toggle" onClick={toggleTheme} aria-pressed={theme==='light'} aria-label={theme==='dark'?(locale==='en'?'Switch to light mode':'Zum hellen Modus wechseln'):(locale==='en'?'Switch to dark mode':'Zum dunklen Modus wechseln')} title={theme==='dark'?(locale==='en'?'Light mode':'Heller Modus'):(locale==='en'?'Dark mode':'Dunkler Modus')}><svg viewBox="0 0 24 24" aria-hidden="true">{theme==='dark'?<g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></g>:<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/>}</svg></button><button type="button" className={soundOn?'top-toggle sound-toggle is-on':'top-toggle sound-toggle'} onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn?(locale==='en'?'Turn soft sound off':'Leise Klänge ausschalten'):(locale==='en'?'Turn soft sound on':'Leise Klänge einschalten')} title={soundOn?(locale==='en'?'Sound on':'Klang an'):(locale==='en'?'Soft sound':'Leise Klänge')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/>{soundOn?<g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M15.5 9.5a3.6 3.6 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/></g>:<g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M15.5 9.8l5 4.4M20.5 9.8l-5 4.4"/></g>}</svg></button><Link className="locale-switch" href={locale==='en'?'/de':'/en'} aria-label={locale==='en'?'Auf Deutsch':'Switch to English'}>{t.language}</Link><button className="menu-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen?t.close:t.menu}><span/><span/></button></div></header>
 
   <section className="hero" id="top"><div className="hero-image"><div className="portrait-mat"><div className="portrait-inner"><Image src="/images/pam-portrait.png" alt="John Pam Emmanuel" fill priority fetchPriority="high" quality={82} sizes="(max-width: 700px) 92vw, 58vw"/><div className="hero-helmet-layer" aria-hidden="true"><Image src="/images/pam-cyborg-reference.jpg" alt="" fill loading="lazy" fetchPriority="low" quality={72} sizes="(max-width: 700px) 69vw, 43vw"/></div><div className="portrait-annotation"><span>OFFICIAL_PAM / THE MIND BEHIND THE MACHINES</span><span>01 — IDENTITY</span></div><span className="hero-model-credit">HUMAN × MACHINE · SUPPLIED ART REFERENCE</span></div></div><span className="hero-index">{t.index}</span></div><div className="hero-copy"><p className="overline"><i/> {t.eyebrow}</p><h1>{t.name}<br/><em>{t.surname}</em></h1><p className="hero-position">{t.position}</p><p className="hero-desc">{t.descriptor}</p><div className="hero-actions"><a className="button button-light" href="#work">{t.work}<span>↗</span></a><a className="text-link" href="#philosophy">{t.about}<span>↓</span></a></div><a className="scroll-cue" href="#philosophy"><span className="scroll-line"/>{t.scroll}</a></div><div className="hero-transition" aria-hidden="true"><span>_P&nbsp; / &nbsp;THE MIND BEHIND THE MACHINES</span><p>{locale==='en'?'THINK BEYOND THE OBVIOUS.':'DENKE ÜBER DAS OFFENSICHTLICHE HINAUS.'}</p><span>ENGINEERING&nbsp; · &nbsp;INTELLIGENCE&nbsp; · &nbsp;CREATIVITY</span></div><span className="hero-counter">01 <b>/</b> 08</span><span className="hero-side-note">OFFICIAL_PAM&nbsp; / &nbsp;BEYOND THE INTERFACE</span></section>
 
