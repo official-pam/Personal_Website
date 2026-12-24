@@ -292,18 +292,6 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
         <PosterArt kind={spec.poster} />
       </div>
       <div className="native-model-host" ref={canvasHostRef} aria-hidden="true" />
-      {/* Rotary reticle: a dashed orbit ring whose dashes travel around the
-          model, with a satellite dot — rotation you can see at a glance. */}
-      <svg
-        className={playing && autoRotate ? 'orbit-ring is-spinning' : 'orbit-ring'}
-        viewBox="0 0 320 240"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <ellipse className="orbit-track" cx="160" cy="152" rx="122" ry="36" vectorEffect="non-scaling-stroke" />
-        <ellipse className="orbit-dashes" cx="160" cy="152" rx="122" ry="36" vectorEffect="non-scaling-stroke" />
-        <circle className="orbit-satellite" cx="38" cy="152" r="3.4" />
-      </svg>
       <span className="motion-state">
         <i /> {badge}
       </span>
