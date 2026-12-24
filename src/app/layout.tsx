@@ -95,12 +95,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       suppressHydrationWarning
     >
       <body>
-        {/* Dark is the brand default; a saved light choice applies before
-            first paint so there is never a flash of the wrong theme. */}
+        {/* Every fresh open starts in dark mode, whatever was saved before
+            or the system prefers. Light applies only when the visitor
+            toggles it during this session. Set before first paint so
+            there is never a flash of light. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('pam-theme');var d=document.documentElement;d.dataset.theme=t==='light'?'light':'dark';d.style.colorScheme=d.dataset.theme;if(d.dataset.theme==='light'){var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#f5f3ee')}}catch(e){document.documentElement.dataset.theme='dark'}",
+              "try{localStorage.removeItem('pam-theme')}catch(e){}var d=document.documentElement;d.dataset.theme='dark';d.style.colorScheme='dark';var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#000000')",
           }}
         />
         {children}
