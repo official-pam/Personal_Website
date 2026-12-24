@@ -90,15 +90,6 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
-      <head>
-        {/*
-          The Sketchfab viewers sit far below the fold and only initialise
-          when scrolled near, so a dns-prefetch is enough — a preconnect
-          would hold sockets open for a third party most visits never reach.
-        */}
-        <link rel="dns-prefetch" href="https://static.sketchfab.com" />
-        <link rel="dns-prefetch" href="https://sketchfab.com" />
-      </head>
       <body>{children}</body>
     </html>
   );

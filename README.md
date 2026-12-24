@@ -16,7 +16,7 @@ For deployment, set `GEMINI_API_KEY` in the hosting provider's server environmen
 
 `public/asset-manifest.json` lists the downloaded stock assets, source pages, creators and stated licenses. Optimized industrial photographs and 1K mechanical models are served from `public/`. Full-resolution originals and stock videos are kept locally under `assets/library/` and excluded from version control. Check each source license again before publishing or distributing assets.
 
-The portfolio now uses a pure black base, brighter editorial typography, a scroll-revealed CC BY half-cyborg 3D study over the supplied portrait, and lazy-loaded humanoid robot, two drone, and BMW iX3 3D studies. Eight industrial/robotics photographs are in the visual research gallery. The photo and 3D model credits and license labels are recorded in the manifest. The supplied portrait remains the identity anchor.
+The portfolio now uses a pure black base, brighter editorial typography, a scroll-revealed half-cyborg art layer over the supplied portrait, and native self-hosted 3D studies (animated humanoid robot, two drones, electric hatchback) that preload on idle and are already active when scrolled to. Scrolling is a journey through eight stops, with a path rail on the right edge naming the current stop. Eight industrial/robotics photographs are in the visual research gallery. The photo and 3D model credits and license labels are recorded in the manifest. The supplied portrait remains the identity anchor.
 
 ## Content still needed
 
@@ -37,15 +37,19 @@ Project evidence and links, verified role and education dates, confirmed respons
   Everything is transform/opacity only and disabled under
   `prefers-reduced-motion`.
 - **Speed:** GSAP + ScrollTrigger load as a lazy chunk after first paint
-  instead of in the initial bundle; Sketchfab viewers initialise later
-  (320px root margin) and require a tap on data-saver/reduced-motion;
+  instead of in the initial bundle; the 3D studies are native self-hosted
+  GLBs (three.js in one shared lazy chunk, models meshopt-compressed to
+  ~450 KB total, preloaded sequentially on idle, mounted a screen early,
+  poster + controls live from first paint, tap-to-load on
+  data-saver/reduced-motion);
   AVIF/WebP image optimisation with a 30-day optimizer cache; immutable
   year-long caching for `/images`, `/models`, `/textures`; security headers.
   Initial JS+CSS dropped from ~786 KB raw / ~249 KB gzip to ~702 KB raw /
   ~214 KB gzip (fonts are additional preloaded woff2, ~114 KB raw).
 - **Removed:** the unused Three.js globe (`src/components/globe/`) and its
-  dependencies (`three`, `@react-three/fiber`, `@react-three/drei`,
-  `@types/three`) — 61 packages. The roadmap already said "no globe".
+  dependencies (`@react-three/fiber`, `@react-three/drei`) — the roadmap
+  already said "no globe". `three` later returned only as the lazy native
+  3D-study renderer, never in the initial bundle.
 - **SEO/sharing:** metadata base, Open Graph + Twitter cards, canonical and
   hreflang alternates per locale, `robots.txt`, `sitemap.xml`, web manifest,
   SVG favicon and a branded 404 page.

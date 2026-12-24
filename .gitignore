@@ -8,3 +8,6 @@ out/
 # Full resolution stock source library stays local; optimized assets are in public/
 assets/library/
 docs/references/
+
+# Decoded at dev/build time from models-src/*.glb.b64
+public/models/*.glb
