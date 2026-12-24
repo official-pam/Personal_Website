@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { NativeModelHandle } from './native-model-renderer';
+import { playTick } from './soft-sound';
 
 export type NativeModelSpec = {
   kind: 'drone' | 'coupe' | 'rover' | 'solar-rover' | 'tracked-arm';
@@ -13,7 +14,22 @@ export type NativeModelSpec = {
   cameraY?: number;
   /** Position in the preload queue (0 = first). */
   order: number;
+  featured?: boolean;
 };
+
+// Mounts are serialised through one queue with a small gap: building five
+// procedural models + environment maps in the same frame was a main-thread
+// spike exactly when the visitor reached the 3D stop. One at a time, well
+// before arrival, keeps scrolling stable.
+let mountQueue: Promise<unknown> = Promise.resolve();
+function enqueueMount<T>(task: () => Promise<T>): Promise<T> {
+  const run = mountQueue.then(task, task);
+  mountQueue = run.then(
+    () => new Promise((resolve) => setTimeout(resolve, 140)),
+    () => new Promise((resolve) => setTimeout(resolve, 140)),
+  );
+  return run;
+}
 
 type Status = 'poster' | 'loading' | 'ready' | 'error';
 
@@ -100,6 +116,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
   const [needsConsent, setNeedsConsent] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [autoRotate, setAutoRotate] = useState(true);
   const playingRef = useRef(true);
   const rotationRef = useRef(0);
   const dragRef = useRef<{ pointerId: number; startX: number; startRotation: number } | null>(null);
@@ -111,6 +128,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
       ?.saveData;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) setAutoRotate(false);
     if (saveData || reduceMotion) {
       setNeedsConsent(true);
       if (reduceMotion) {
@@ -140,7 +158,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
       timer = setTimeout(preload, spec.order * 350);
     };
     if ('requestIdleCallback' in window) {
-      idleId = window.requestIdleCallback(schedule, { timeout: 2600 });
+      idleId = window.requestIdleCallback(schedule, { timeout: 1400 });
     } else {
       timer = setTimeout(schedule, 1400);
     }
@@ -148,14 +166,15 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
     const mount = () => {
       if (cancelled || handleRef.current) return;
       setStatus('loading');
-      void import('./native-model-renderer')
-        .then((renderer) =>
+      void enqueueMount(() =>
+        import('./native-model-renderer').then((renderer) =>
           renderer.mountNativeModel(
             canvasHostRef.current as HTMLElement,
-            spec,
+            { ...spec, autoRotate },
             { playing: playingRef.current, userRotation: rotationRef.current },
           ),
-        )
+        ),
+      )
         .then((handle) => {
           if (cancelled) {
             handle.dispose();
@@ -180,7 +199,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
         },
         // Mount a full screen early: by the time the stop is visible the
         // model is parsed, lit and already moving.
-        { rootMargin: '1100px 0px', threshold: 0.01 },
+        { rootMargin: '1500px 0px', threshold: 0.01 },
       );
       observer.observe(target);
     } else {
@@ -197,9 +216,10 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
     };
     // spec is a stable module-level record; attempt re-runs after an error.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mayLoad, attempt]);
+  }, [mayLoad, attempt, autoRotate]);
 
   const togglePlaying = () => {
+    playTick();
     if (needsConsent && !consentGiven) {
       // The play button doubles as the explicit load action.
       playingRef.current = true;
@@ -214,6 +234,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
   };
 
   const reset = () => {
+    playTick();
     rotationRef.current = 0;
     handleRef.current?.reset();
   };
@@ -226,6 +247,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
       startRotation: rotationRef.current,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
+    handleRef.current?.setDragging(true);
   };
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
@@ -234,6 +256,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
     handleRef.current?.setUserRotation(rotationRef.current);
   };
   const endDrag = () => {
+    if (dragRef.current) handleRef.current?.setDragging(false);
     dragRef.current = null;
   };
 
@@ -256,7 +279,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
 
   return (
     <div
-      className="native-model"
+      className={spec.featured ? 'native-model is-featured' : 'native-model'}
       ref={viewRef}
       role="img"
       aria-label={spec.title}
@@ -269,6 +292,18 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
         <PosterArt kind={spec.poster} />
       </div>
       <div className="native-model-host" ref={canvasHostRef} aria-hidden="true" />
+      {/* Rotary reticle: a dashed orbit ring whose dashes travel around the
+          model, with a satellite dot — rotation you can see at a glance. */}
+      <svg
+        className={playing && autoRotate ? 'orbit-ring is-spinning' : 'orbit-ring'}
+        viewBox="0 0 320 240"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <ellipse className="orbit-track" cx="160" cy="152" rx="122" ry="36" vectorEffect="non-scaling-stroke" />
+        <ellipse className="orbit-dashes" cx="160" cy="152" rx="122" ry="36" vectorEffect="non-scaling-stroke" />
+        <circle className="orbit-satellite" cx="38" cy="152" r="3.4" />
+      </svg>
       <span className="motion-state">
         <i /> {badge}
       </span>
@@ -296,7 +331,13 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
         </button>
       )}
       <span className="model-hint" aria-hidden="true">
-        {german ? 'ZIEHEN ZUM DREHEN' : 'DRAG TO ROTATE'}
+        {playing && autoRotate
+          ? german
+            ? 'ROTATION AKTIV · ZIEHEN ZUM DREHEN'
+            : 'AUTO-ROTATING · DRAG TO ROTATE'
+          : german
+            ? 'ZIEHEN ZUM DREHEN'
+            : 'DRAG TO ROTATE'}
       </span>
       <div className="model-controls">
         <button
