@@ -285,17 +285,6 @@
   },
   {
     "category": "featured-3d-model",
-    "name": "electric-hatchback",
-    "url": "https://cdn.3dassets.dev/assets/32496/v1/model.glb",
-    "page": "https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-electric-hatchback-748be698",
-    "license": "CC0 1.0 Universal",
-    "author": "3DAssets.dev",
-    "delivery": "Self-hosted native GLB at /models/electric-hatchback.glb (meshopt-optimised, decoded at build from models-src/electric-hatchback.glb.b64); replaces the external BMW iX3 Sketchfab embed, whose download API requires an account token",
-    "bytes": 218624,
-    "originalBytes": 1065460
-  },
-  {
-    "category": "featured-3d-model",
     "name": "cyborg-eye-half-face",
     "url": "https://sketchfab.com/models/e3c966590b1a4b97bbf97be436190256/embed",
     "page": "https://sketchfab.com/3d-models/cyborg-eye-e3c966590b1a4b97bbf97be436190256",
@@ -303,28 +292,6 @@
     "author": "Introspective",
     "delivery": "Supplied art reference image revealed over the supplied portrait during the hero scroll transition (not an external 3D viewer)",
     "triangles": "178300"
-  },
-  {
-    "category": "featured-3d-model",
-    "name": "humanoid-robot",
-    "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb",
-    "page": "https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive",
-    "license": "CC0 1.0 Universal",
-    "author": "Tom\u00e1s Laulh\u00e9 (Quaternius), facial morph targets by Don McCurdy",
-    "delivery": "Self-hosted native GLB at /models/humanoid-robot.glb (meshopt-optimised, decoded at build from models-src/humanoid-robot.glb.b64); replaces the external Sketchfab embed",
-    "bytes": 183360,
-    "originalBytes": 463988
-  },
-  {
-    "category": "featured-3d-model",
-    "name": "inspection-drone",
-    "url": "https://cdn.3dassets.dev/assets/32810/v1/model.glb",
-    "page": "https://3dassets.dev/assets/aircraft-fleet-and-airfield-quadcopter-drone-bf85eb66",
-    "license": "CC0 1.0 Universal",
-    "author": "3DAssets.dev",
-    "delivery": "Self-hosted native GLB at /models/inspection-drone.glb (meshopt-optimised, decoded at build from models-src/inspection-drone.glb.b64); replaces the external Sketchfab embed",
-    "bytes": 34548,
-    "originalBytes": 171604
   },
   {
     "category": "industrial-photograph",
@@ -367,14 +334,17 @@
     "bytes": 208265
   },
   {
-    "category": "featured-3d-model",
-    "name": "camera-drone",
-    "url": "https://cdn.3dassets.dev/assets/38997/v1/model.glb",
-    "page": "https://3dassets.dev/assets/robots-and-drones-kit-quadcopter-camera-16e693ab",
-    "license": "CC0 1.0 Universal",
-    "author": "3DAssets.dev",
-    "delivery": "Self-hosted native GLB at /models/camera-drone.glb (meshopt-optimised, decoded at build from models-src/camera-drone.glb.b64); replaces the external Mavic 3 Cine Sketchfab embed",
-    "bytes": 13564,
-    "originalBytes": 25692
+    "name": "procedural-3d-studies",
+    "category": "3d-study",
+    "source": "Built procedurally in code (src/components/study-models.ts) from reference images supplied by the owner; reference images are not embedded on the site",
+    "license": "Original code; no third-party model assets",
+    "delivery": "Three.js geometry/materials generated in the lazy renderer chunk; no model downloads",
+    "subjects": [
+      "carbon quadcopter drone",
+      "sports coupe clay/wireframe study",
+      "camera-eye wheeled rover",
+      "solar tracked rover",
+      "tracked gripper arm"
+    ]
   }
 ]

@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { NativeModelHandle } from './native-model-renderer';
 
 export type NativeModelSpec = {
-  src: string;
+  kind: 'drone' | 'coupe' | 'rover' | 'solar-rover' | 'tracked-arm';
   title: string;
-  poster: 'robot' | 'drone' | 'car';
-  clip?: string;
+  poster: 'drone' | 'coupe' | 'rover' | 'solar' | 'arm';
   fit: number;
   initialRotation: number;
-  float?: boolean;
   turntable?: boolean;
+  cameraY?: number;
   /** Position in the preload queue (0 = first). */
   order: number;
 };
@@ -33,7 +32,7 @@ function PosterArt({ kind }: { kind: NativeModelSpec['poster'] }) {
     <svg className="model-poster-art" viewBox="0 0 320 240" aria-hidden="true">
       <ellipse cx="160" cy="196" rx="104" ry="16" {...common} opacity="0.35" />
       <ellipse cx="160" cy="196" rx="62" ry="9" {...common} opacity="0.5" />
-      {kind === 'robot' && (
+      {kind === 'rover' && (
         <g {...common}>
           <circle cx="160" cy="52" r="26" />
           <circle cx="150" cy="50" r="3.5" fill="currentColor" stroke="none" />
@@ -57,7 +56,7 @@ function PosterArt({ kind }: { kind: NativeModelSpec['poster'] }) {
           <path d="M138 132l-8 34M182 132l8 34" />
         </g>
       )}
-      {kind === 'car' && (
+      {kind === 'coupe' && (
         <g {...common}>
           <path d="M34 158c4-24 18-34 48-40l28-30c6-7 16-11 30-11h44c16 0 28 5 40 16l24 22c22 4 36 14 38 34l-2 14H34z" />
           <path d="M118 116l24-27h38v27M188 89l30 27h-30M82 118h204" opacity="0.8" />
@@ -66,6 +65,25 @@ function PosterArt({ kind }: { kind: NativeModelSpec['poster'] }) {
           <circle cx="232" cy="162" r="21" />
           <circle cx="232" cy="162" r="8" />
           <path d="M40 140h34M252 140h28" />
+        </g>
+      )}
+      {kind === 'solar' && (
+        <g {...common}>
+          <path d="M70 168h180l-14 26H84z" />
+          <ellipse cx="104" cy="194" rx="30" ry="10" />
+          <ellipse cx="216" cy="194" rx="30" ry="10" />
+          <path d="M160 168V112M104 84h112l-10 28H114zM104 84l10 28M160 84v28M216 84l-10 28" />
+          <path d="M96 150h128" opacity="0.7" />
+        </g>
+      )}
+      {kind === 'arm' && (
+        <g {...common}>
+          <ellipse cx="112" cy="178" rx="52" ry="30" />
+          <ellipse cx="216" cy="178" rx="44" ry="26" opacity="0.7" />
+          <circle cx="112" cy="178" r="13" />
+          <path d="M128 150c-4-34 14-56 44-66l44-26M216 58l26 30M242 88l-18 34M224 122l-30-16" />
+          <circle cx="172" cy="84" r="9" />
+          <circle cx="216" cy="58" r="8" />
         </g>
       )}
     </svg>
@@ -113,7 +131,7 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
 
     const preload = () => {
       void import('./native-model-renderer')
-        .then((renderer) => renderer.preloadModel(spec.src))
+        .then((renderer) => renderer.preloadRenderer())
         .catch(() => undefined);
     };
     // Idle preload, staggered by queue order so the first stop is ready

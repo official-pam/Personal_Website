@@ -16,7 +16,7 @@ For deployment, set `GEMINI_API_KEY` in the hosting provider's server environmen
 
 `public/asset-manifest.json` lists the downloaded stock assets, source pages, creators and stated licenses. Optimized industrial photographs and 1K mechanical models are served from `public/`. Full-resolution originals and stock videos are kept locally under `assets/library/` and excluded from version control. Check each source license again before publishing or distributing assets.
 
-The portfolio now uses a pure black base, brighter editorial typography, a scroll-revealed half-cyborg art layer over the supplied portrait, and native self-hosted 3D studies (animated humanoid robot, two drones, electric hatchback) that preload on idle and are already active when scrolled to. Scrolling is a journey through eight stops, with a path rail on the right edge naming the current stop. Eight industrial/robotics photographs are in the visual research gallery. The photo and 3D model credits and license labels are recorded in the manifest. The supplied portrait remains the identity anchor.
+The portfolio now uses a pure black base, brighter editorial typography, a scroll-revealed half-cyborg art layer over the supplied portrait, and five native 3D studies built procedurally in code from the owner's reference images (carbon quadcopter drone, sports coupe clay/wireframe study, camera-eye wheeled rover, solar tracked rover, tracked gripper arm) that preload on idle and are already active when scrolled to; no model files are downloaded and the reference images themselves are not embedded. Scrolling is a flight through eight stops: sections bank, pitch and settle like a plane landing at each stop (reverse on scroll-up), and a plane marker travels the dashed route rail naming the current stop. Eight industrial/robotics photographs are in the visual research gallery. Photo credits and license labels are recorded in the manifest. The supplied portrait remains the identity anchor.
 
 ## Content still needed
 
@@ -37,10 +37,10 @@ Project evidence and links, verified role and education dates, confirmed respons
   Everything is transform/opacity only and disabled under
   `prefers-reduced-motion`.
 - **Speed:** GSAP + ScrollTrigger load as a lazy chunk after first paint
-  instead of in the initial bundle; the 3D studies are native self-hosted
-  GLBs (three.js in one shared lazy chunk, models meshopt-compressed to
-  ~450 KB total, preloaded sequentially on idle, mounted a screen early,
-  poster + controls live from first paint, tap-to-load on
+  instead of in the initial bundle; the five 3D studies are procedural
+  three.js models built in code from the owner's references (one shared
+  lazy chunk, zero model downloads, preloaded on idle, mounted a screen
+  early, poster + controls live from first paint, tap-to-load on
   data-saver/reduced-motion);
   AVIF/WebP image optimisation with a 30-day optimizer cache; immutable
   year-long caching for `/images`, `/models`, `/textures`; security headers.

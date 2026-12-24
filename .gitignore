@@ -9,5 +9,3 @@ out/
 assets/library/
 docs/references/
 
-# Decoded at dev/build time from models-src/*.glb.b64
-public/models/*.glb

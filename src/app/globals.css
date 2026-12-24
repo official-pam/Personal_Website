@@ -580,3 +580,45 @@ a.project-arrow:hover{background:var(--violet-deep);color:#fff;transform:rotate(
   .native-model-canvas{animation:none;opacity:1}
   .scene-entering>:not(.section-index){transform:none}
 }
+
+/* Five reference studies: featured drone spans the row */
+.motion-featured{grid-column:1/-1}
+.motion-featured .motion-view{height:clamp(420px,46vw,600px)}
+.motion-credit{color:#b9b9b4;font-size:10px;line-height:1.6;letter-spacing:.085em}
+@media(max-width:700px){
+  .motion-featured .motion-view{height:clamp(360px,96vw,500px)}
+}
+
+/* ---------- Flight scroll: landing between stops ---------- */
+/* The rail is a flight route: dashed path ahead, solid route drawn
+   behind the plane, which banks with scroll direction and speed. */
+.journey-path{
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.34) 0 5px,transparent 5px 11px);
+  width:2px;
+}
+.journey-fill{background:linear-gradient(180deg,var(--violet-soft),var(--violet-deep));border-radius:2px}
+.journey-traveller i{display:none}
+.journey-plane{
+  position:absolute;left:50%;top:0;width:19px;height:19px;color:#fff;
+  transform:translate(-50%,-50%) rotate(var(--plane-heading,135deg)) rotate(var(--plane-bank,0deg));
+  transition:transform .45s var(--ease);
+  filter:drop-shadow(0 0 7px rgba(167,139,250,.95)) drop-shadow(0 2px 6px rgba(0,0,0,.7));
+}
+/* Touchdown settle: soft overshoot damping to level when a stop lands. */
+@keyframes landing-settle{
+  0%{transform:translateY(14px) rotateX(1.6deg)}
+  38%{transform:translateY(-3px) rotateX(-0.55deg)}
+  62%{transform:translateY(1.6px) rotateX(0.28deg)}
+  82%{transform:translateY(-0.6px) rotateX(-0.1deg)}
+  100%{transform:none}
+}
+.experience>.section.just-landed>:not(.section-index){
+  animation:landing-settle .95s var(--ease) both;
+  transform-origin:50% 0;
+}
+.experience>.section{will-change:transform}
+@media(prefers-reduced-motion:reduce){
+  .journey-plane{transition:none;transform:translate(-50%,-50%) rotate(135deg)}
+  .experience>.section.just-landed>:not(.section-index){animation:none}
+  .experience>.section{will-change:auto}
+}

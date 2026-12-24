@@ -3,9 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/decode-models.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/decode-models.mjs",
     "build": "next build",
     "typecheck": "tsc --noEmit"
   },

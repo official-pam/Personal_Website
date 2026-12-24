@@ -92,15 +92,64 @@ export default function Experience({locale}:{locale:Locale}){
  useEffect(()=>()=>{if(voiceObjectUrl.current)URL.revokeObjectURL(voiceObjectUrl.current)},[]);
  useEffect(()=>{const feed=feedRef.current;if(feed)feed.scrollTo({top:feed.scrollHeight,behavior:'smooth'})},[messages,pending]);
  useEffect(()=>{
-  let ticking=false;
-  const onScroll=()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{setScrolled(window.scrollY>24);const max=document.documentElement.scrollHeight-window.innerHeight;const progress=max>0?Math.min(window.scrollY/max,1):0;if(journeyFillRef.current)journeyFillRef.current.style.transform=`scaleY(${progress})`;if(journeyDotRef.current)journeyDotRef.current.style.transform=`translateY(${progress*100}%)`;ticking=false})};
-  onScroll();window.addEventListener('scroll',onScroll,{passive:true});
+  // Flight scroll: sliding between stops feels like a plane coming in to
+  // land — sections approach with forward depth, a gentle bank/roll and
+  // pitch, then settle level at touchdown when the stop becomes active.
+  // Scrolling back up reverses it into take-off/climb. Transform/opacity
+  // only, a few degrees, passive listener + rAF; fully static under
+  // prefers-reduced-motion. The rail traveller is the plane on its route.
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sections=Array.from(document.querySelectorAll<HTMLElement>('.experience > .section'));
+  let lastY=window.scrollY;let velocity=0;let frame=0;let running=false;
+  const clamp=(value:number,min:number,max:number)=>Math.min(Math.max(value,min),max);
+  const renderFlight=()=>{
+    running=false;
+    const y=window.scrollY;const dy=y-lastY;lastY=y;
+    velocity=velocity*0.82+dy*0.18;
+    setScrolled(y>24);
+    const max=document.documentElement.scrollHeight-window.innerHeight;
+    const progress=max>0?Math.min(y/max,1):0;
+    if(journeyFillRef.current)journeyFillRef.current.style.transform=`scaleY(${progress})`;
+    const bank=reduceMotion?0:clamp(velocity*0.045,-2.4,2.4);
+    if(journeyDotRef.current){
+      journeyDotRef.current.style.transform=`translateY(${progress*100}%)`;
+      journeyDotRef.current.style.setProperty('--plane-bank',`${clamp(velocity*0.55,-26,26)}deg`);
+      journeyDotRef.current.style.setProperty('--plane-heading',velocity<-0.6?'-45deg':'135deg');
+    }
+    if(!reduceMotion){
+      const vh=window.innerHeight;
+      sections.forEach(section=>{
+        const rect=section.getBoundingClientRect();
+        const d=clamp((rect.top+rect.height/2-vh/2)/vh,-1.6,1.6);
+        if(Math.abs(d)>=1.55){section.style.transform='';return}
+        const falloff=Math.max(0,1-Math.abs(d)/1.45);
+        const pitch=(d*2.7).toFixed(3);
+        const roll=(bank*falloff).toFixed(3);
+        const scale=(1-Math.abs(d)*0.013).toFixed(4);
+        const lift=(d*16*falloff).toFixed(2);
+        section.style.transform=`perspective(1300px) translateY(${lift}px) rotateX(${pitch}deg) rotateZ(${roll}deg) scale(${scale})`;
+      });
+    }
+    if(Math.abs(velocity)>0.08){running=true;frame=requestAnimationFrame(renderFlight)}
+  };
+  const onScroll=()=>{if(!running){running=true;frame=requestAnimationFrame(renderFlight)}};
+  renderFlight();window.addEventListener('scroll',onScroll,{passive:true});
   const ids=journeyStops.map(stop=>stop.id);
-  const spy=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)setActiveSection(entry.target.id)}),{rootMargin:'-38% 0px -55% 0px'});
+  let landedId='top';
+  const spy=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(!entry.isIntersecting)return;
+   setActiveSection(entry.target.id);
+   if(!reduceMotion&&entry.target.id!==landedId){
+     landedId=entry.target.id;
+     const el=entry.target as HTMLElement;
+     el.classList.remove('just-landed');void el.offsetWidth;el.classList.add('just-landed');
+     window.setTimeout(()=>el.classList.remove('just-landed'),980);
+   }
+  }),{rootMargin:'-38% 0px -55% 0px'});
   ids.forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el)});
   const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setMenuOpen(false)};
   window.addEventListener('keydown',onKey);
-  return()=>{window.removeEventListener('scroll',onScroll);spy.disconnect();window.removeEventListener('keydown',onKey)};
+  return()=>{window.removeEventListener('scroll',onScroll);cancelAnimationFrame(frame);spy.disconnect();window.removeEventListener('keydown',onKey);sections.forEach(section=>{section.style.transform=''})};
  },[]);
  useEffect(()=>{
   document.documentElement.lang=locale;
@@ -148,7 +197,7 @@ export default function Experience({locale}:{locale:Locale}){
  return <main className="experience" lang={locale} data-journey-stop={activeSection} style={{'--stop-index':activeStop} as React.CSSProperties}>
   <a className="skip-link" href="#philosophy">{locale==='en'?'Skip to content':'Zum Inhalt springen'}</a><div className="scroll-progress" aria-hidden="true"/><div className="journey-ambient" aria-hidden="true"/>
   <nav className="journey-rail" aria-label={locale==='en'?'Journey stops':'Stationen der Reise'}>
-   <span className="journey-path" aria-hidden="true"><span className="journey-fill" ref={journeyFillRef}/><span className="journey-traveller" ref={journeyDotRef}><i/></span></span>
+   <span className="journey-path" aria-hidden="true"><span className="journey-fill" ref={journeyFillRef}/><span className="journey-traveller" ref={journeyDotRef}><svg className="journey-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"/></svg></span></span>
    {journeyStops.map((stop,i)=><a key={stop.id} href={'#'+stop.id} className={activeSection===stop.id?'journey-stop is-active':'journey-stop'} aria-current={activeSection===stop.id?'true':undefined} aria-label={`${String(i+1).padStart(2,'0')} — ${locale==='en'?stop.en:stop.de}`}><span className="journey-stop-label">{String(i+1).padStart(2,'0')} · {locale==='en'?stop.en:stop.de}</span><i/></a>)}
   </nav>
   <header className={scrolled?'topbar is-scrolled':'topbar'}><Link className="wordmark" href="/en" aria-label="official_pam homepage">official_pam</Link><nav className={menuOpen?'nav-links nav-open':'nav-links'} aria-label="Main navigation">{t.nav.map((item,i)=><a key={item} href={'#'+navIds[i]} className={activeSection===navIds[i]?'is-active':undefined} aria-current={activeSection===navIds[i]?'true':undefined} onClick={()=>setMenuOpen(false)}>{item}</a>)}<a href="#ai-twin" className={activeSection==='ai-twin'?'nav-ai is-active':'nav-ai'}>AI Twin <span>↗</span></a></nav><div className="top-actions"><Link className="locale-switch" href={locale==='en'?'/de':'/en'} aria-label={locale==='en'?'Auf Deutsch':'Switch to English'}>{t.language}</Link><button className="menu-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen?t.close:t.menu}><span/><span/></button></div></header>
