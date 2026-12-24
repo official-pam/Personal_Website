@@ -875,7 +875,13 @@ html[data-theme="light"] .portrait-inner img{
   filter:brightness(1.03) saturate(1.02) contrast(1.01);
   mask-image:none;-webkit-mask-image:none;
 }
-html[data-theme="light"] .hero-helmet-layer,html[data-theme="light"] .hero-model-credit{display:none!important}
+/* Cyborg transition in light mode: transparent-backdrop cutout of the same
+   art on the white/violet panel, same GSAP clip scrub as dark. */
+.helmet-light-img{display:none}
+html[data-theme="light"] .helmet-light-img{display:block}
+html[data-theme="light"] .helmet-dark-img{display:none}
+html[data-theme="light"] .hero-helmet-layer{background:transparent}
+html[data-theme="light"] .hero-model-credit{background:rgba(255,255,255,.92);color:#24222b;box-shadow:inset 0 0 0 1px rgba(109,40,217,.22)}
 html[data-theme="light"] .portrait-annotation{color:#33313d}
 html[data-theme="light"] .hero-index{color:#45424f}
 /* Philosophy: manifesto photo panel + italic line */
