@@ -21,3 +21,35 @@ The portfolio now uses a pure black base, brighter editorial typography, a scrol
 ## Content still needed
 
 Project evidence and links, verified role and education dates, confirmed responsibilities, contact links, and any additional personal media should come from the owner before the portfolio is treated as complete. The AI Twin connects to the model after a valid server-side API key is configured.
+
+## World-class upgrade (December 2026)
+
+- **Typography actually loads now.** DM Sans, Playfair Display and DM Mono are
+  self-hosted via `next/font` (subset, `display: swap`, mono not preloaded).
+  Before this, the CSS named the families but nothing loaded them, so visitors
+  saw Arial/Georgia fallbacks.
+- **Palette:** black / purple / white / grey with a restrained violet accent
+  replacing the earlier blue/amber. No neon grid, per the creative direction.
+- **Motion:** staggered hero entrance, blur-and-rise scroll reveals, fixed
+  glass top bar that shrinks on scroll, scroll progress bar, active-section
+  nav underline, EN↔DE view-transition crossfade, hover micro-interactions on
+  rows/cards/frames/buttons, AI Twin typing indicator and suggestion chips.
+  Everything is transform/opacity only and disabled under
+  `prefers-reduced-motion`.
+- **Speed:** GSAP + ScrollTrigger load as a lazy chunk after first paint
+  instead of in the initial bundle; Sketchfab viewers initialise later
+  (320px root margin) and require a tap on data-saver/reduced-motion;
+  AVIF/WebP image optimisation with a 30-day optimizer cache; immutable
+  year-long caching for `/images`, `/models`, `/textures`; security headers.
+  Initial JS+CSS dropped from ~786 KB raw / ~249 KB gzip to ~702 KB raw /
+  ~214 KB gzip (fonts are additional preloaded woff2, ~114 KB raw).
+- **Removed:** the unused Three.js globe (`src/components/globe/`) and its
+  dependencies (`three`, `@react-three/fiber`, `@react-three/drei`,
+  `@types/three`) — 61 packages. The roadmap already said "no globe".
+- **SEO/sharing:** metadata base, Open Graph + Twitter cards, canonical and
+  hreflang alternates per locale, `robots.txt`, `sitemap.xml`, web manifest,
+  SVG favicon and a branded 404 page.
+- **Accessibility/responsive:** skip link, 44px+ tap targets, 16px chat input
+  (stops iOS focus zoom), Escape closes the mobile menu, stronger focus rings
+  and muted-text contrast, `overflow-x: clip` guard.
+- The AI Twin routes and environment variables are unchanged.

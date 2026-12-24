@@ -78,6 +78,15 @@ export default function SketchfabModel({ uid, title, autospin, fallbackUrl }: {
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState<'waiting' | 'loading' | 'ready' | 'fallback'>('waiting');
+  // On data-saver or reduced-motion, don't pull a heavy 3D viewer (or spin
+  // it) until the visitor explicitly asks for it.
+  const [manual, setManual] = useState(false);
+  const [needsConsent, setNeedsConsent] = useState(false);
+  useEffect(() => {
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (saveData || reduceMotion) setNeedsConsent(true);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -148,6 +157,7 @@ export default function SketchfabModel({ uid, title, autospin, fallbackUrl }: {
       });
     };
 
+    if (needsConsent && !manual) return;
     const target = iframeRef.current?.parentElement;
     if (!target || !('IntersectionObserver' in window)) begin();
     else {
@@ -156,7 +166,7 @@ export default function SketchfabModel({ uid, title, autospin, fallbackUrl }: {
           observer?.disconnect();
           begin();
         }
-      }, { rootMargin: '650px 0px', threshold: 0.01 });
+      }, { rootMargin: '320px 0px', threshold: 0.01 });
       observer.observe(target);
     }
 
@@ -168,7 +178,7 @@ export default function SketchfabModel({ uid, title, autospin, fallbackUrl }: {
       cancelQueued?.();
       releaseViewer?.();
     };
-  }, [autospin, uid]);
+  }, [autospin, uid, needsConsent, manual]);
 
   const useFallback = status === 'fallback';
 
@@ -183,7 +193,14 @@ export default function SketchfabModel({ uid, title, autospin, fallbackUrl }: {
       referrerPolicy="strict-origin-when-cross-origin"
       className={status === 'ready' || useFallback ? 'sketchfab-frame is-ready' : 'sketchfab-frame'}
     />
-    {!useFallback && <div className={status === 'ready' ? 'model-loading-screen is-ready' : 'model-loading-screen'} aria-hidden="true">
+    {!useFallback && needsConsent && !manual && (
+      <button type="button" className="model-consent" onClick={() => setManual(true)}>
+        <span>3D STUDY</span>
+        <strong>Load interactive model</strong>
+        <small>Saved until you tap — respects data saver &amp; reduced motion</small>
+      </button>
+    )}
+    {!useFallback && !(needsConsent && !manual) && <div className={status === 'ready' ? 'model-loading-screen is-ready' : 'model-loading-screen'} aria-hidden="true">
       <span><i />{status === 'waiting' ? '3D STUDY' : 'PREPARING 3D STUDY'}</span>
     </div>}
   </>;
