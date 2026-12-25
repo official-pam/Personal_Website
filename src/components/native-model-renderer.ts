@@ -20,6 +20,8 @@ export type NativeModelOptions = {
   autoRotate?: boolean;
   /** Camera height for this study. */
   cameraY?: number;
+  /** Cinematic stage: scroll drives rotation + paint finish, no turntable. */
+  cinematic?: boolean;
 };
 
 export type NativeModelHandle = {
@@ -28,6 +30,8 @@ export type NativeModelHandle = {
   /** While dragging, auto-rotation pauses; it resumes after a short idle. */
   setDragging: (dragging: boolean) => void;
   reset: () => void;
+  /** Cinematic scroll progress 0..1 (rotation + paint stage). */
+  setScrollProgress: (progress: number) => void;
   dispose: () => void;
 };
 
@@ -129,6 +133,19 @@ export async function mountNativeModel(
   const onTheme = () => applyTheme();
   window.addEventListener('pam-theme', onTheme);
 
+  // Monochrome finish stages for the cinematic coupe: colour, roughness,
+  // metalness, clearcoat. Black -> graphite -> silver -> white, lerped.
+  // Paint is a dielectric clearcoat, not metal: metalness stays at or
+  // near zero except silver flake. Earlier values (0.25-0.9) read as
+  // chrome/plastic. These numbers are quoted in the section caption.
+  const FINISHES = [
+    { color: new THREE.Color(0x101010), roughness: 0.2, metalness: 0, clearcoat: 1 },
+    { color: new THREE.Color(0x3d3d3d), roughness: 0.28, metalness: 0.15, clearcoat: 0.8 },
+    { color: new THREE.Color(0xb8b8b8), roughness: 0.22, metalness: 0.45, clearcoat: 0.6 },
+    { color: new THREE.Color(0xf4f4f4), roughness: 0.2, metalness: 0, clearcoat: 1 },
+  ];
+  let scrollProgress = 0;
+  let scrollTarget = 0;
   const turntable = new THREE.Group();
   scene.add(turntable);
 
@@ -243,7 +260,28 @@ export async function mountNativeModel(
       spinSpeed = 0;
     }
     built.update(animTime);
-    turntable.rotation.y = options.initialRotation + spin + userRotation;
+    if (options.cinematic) {
+      // Damped follow; half a rotation across the section (front
+      // three-quarter to rear three-quarter). No bobbing, no light
+      // sweep: the finish change is the only event.
+      scrollProgress += (scrollTarget - scrollProgress) * Math.min(1, delta * 5);
+      const p = scrollProgress;
+      turntable.rotation.y = options.initialRotation + p * Math.PI;
+      if (built.paint) {
+        const scaled = Math.min(0.999, Math.max(0, p)) * (FINISHES.length - 1);
+        const i = Math.floor(scaled);
+        const f = scaled - i;
+        const eased = f * f * (3 - 2 * f);
+        const a = FINISHES[i];
+        const b = FINISHES[Math.min(i + 1, FINISHES.length - 1)];
+        built.paint.color.copy(a.color).lerp(b.color, eased);
+        built.paint.roughness = a.roughness + (b.roughness - a.roughness) * eased;
+        built.paint.metalness = a.metalness + (b.metalness - a.metalness) * eased;
+        built.paint.clearcoat = a.clearcoat + (b.clearcoat - a.clearcoat) * eased;
+      }
+    } else {
+      turntable.rotation.y = options.initialRotation + spin + userRotation;
+    }
     renderer.render(scene, camera);
   };
   const startLoop = () => {
@@ -290,6 +328,10 @@ export async function mountNativeModel(
     reset() {
       spin = 0;
       userRotation = 0;
+    },
+    setScrollProgress(progress) {
+      scrollTarget = Math.min(1, Math.max(0, progress));
+      if (!frame && visible) startLoop();
     },
     dispose() {
       disposed = true;
