@@ -1,7 +1,6 @@
 'use client';
 
-/* World-class interaction layer (2026-12): command palette, magnetic CTAs,
-   cursor follower, spotlight/tilt cards, live Abuja clock + counters,
+/* World-class interaction layer (2026-12): command palette, live Abuja clock + counters,
    copy-link toast, back-to-top plane, manifesto word scrub.
    Native/CSS/rAF only — zero new dependencies. Everything respects
    prefers-reduced-motion and fine-pointer checks; both themes readable. */
@@ -20,20 +19,6 @@ const stops=[
 const LINKEDIN='https://www.linkedin.com/in/emmanueljohn8/';
 
 export function toast(message:string){window.dispatchEvent(new CustomEvent('pam-toast',{detail:message}));}
-
-export function Marquee({locale}:{locale:Locale}){
- const items=locale==='en'
-  ?['Mechatronics','Machine Learning','Computer Vision','RAG / LLMs','Robotics','Data Science','Full Stack Apps','Intelligent Systems']
-  :['Mechatronik','Maschinelles Lernen','Computer Vision','RAG / LLMs','Robotik','Data Science','Full Stack Apps','Intelligente Systeme'];
- const row=[...items,...items];
- return (
-  <div className="marquee" aria-hidden="true">
-   <div className="marquee-track">
-    {row.map((item,i)=><span className="marquee-item" key={i}>{item}<i>✦</i></span>)}
-   </div>
-  </div>
- );
-}
 
 export function LiveDetails({locale}:{locale:Locale}){
  const [time,setTime]=useState('');
@@ -133,71 +118,7 @@ export default function WorldClass({locale,theme,soundOn,onToggleTheme,onToggleS
   return()=>window.removeEventListener('scroll',onScroll);
  },[]);
 
- /* Magnetic CTAs + cursor follower + spotlight/tilt (fine pointer only) */
- useEffect(()=>{
-  if(!window.matchMedia('(pointer: fine)').matches)return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const dot=document.createElement('div');dot.className='cursor-follower';dot.setAttribute('aria-hidden','true');
-  document.body.appendChild(dot);
-  let mx=-100,my=-100,fx=-100,fy=-100,raf=0,hover=false;
-  const loop=()=>{fx+=(mx-fx)*.16;fy+=(my-fy)*.16;
-   dot.style.transform=`translate(${fx}px,${fy}px) translate(-50%,-50%) scale(${hover?2.1:1})`;
-   raf=requestAnimationFrame(loop);};
-  raf=requestAnimationFrame(loop);
-  const magnetic=new WeakMap<HTMLElement,boolean>();
-  const onMove=(e:PointerEvent)=>{
-   mx=e.clientX;my=e.clientY;
-   const t=e.target as HTMLElement;
-   hover=!!t.closest('a,button,input,.project-row,.interest,.discipline');
-   dot.classList.toggle('is-hover',hover);
-   const mag=t.closest<HTMLElement>('.button,.top-toggle,.social-link,.locale-switch');
-   if(mag){
-    const r=mag.getBoundingClientRect();
-    const dx=(e.clientX-(r.left+r.width/2))*.18,dy=(e.clientY-(r.top+r.height/2))*.28;
-    mag.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
-    magnetic.set(mag,true);
-   }
-   const card=t.closest<HTMLElement>('.project-row,.interest');
-   if(card){
-    const r=card.getBoundingClientRect();
-    const px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
-    card.style.setProperty('--mx',(px*100).toFixed(1)+'%');
-    card.style.setProperty('--my',(py*100).toFixed(1)+'%');
-    card.style.transform=`perspective(900px) rotateX(${((.5-py)*3).toFixed(2)}deg) rotateY(${((px-.5)*3).toFixed(2)}deg)`;
-   }
-  };
-  const onOut=(e:PointerEvent)=>{
-   const t=e.target as HTMLElement;
-   const mag=t.closest<HTMLElement>('.button,.top-toggle,.social-link,.locale-switch');
-   if(mag&&magnetic.get(mag)){mag.style.transform='';magnetic.delete(mag);}
-   const card=t.closest<HTMLElement>('.project-row,.interest');
-   if(card&&!card.contains(e.relatedTarget as Node))card.style.transform='';
-  };
-  window.addEventListener('pointermove',onMove,{passive:true});
-  window.addEventListener('pointerout',onOut,{passive:true});
-  return()=>{cancelAnimationFrame(raf);dot.remove();
-   window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerout',onOut);};
- },[]);
 
- /* Manifesto word scrub */
- useEffect(()=>{
-  const words=[...document.querySelectorAll<HTMLElement>('.manifesto-word')];
-  if(!words.length)return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   words.forEach(w=>{w.style.opacity='1';});return;
-  }
-  let raf=0;
-  const update=()=>{
-   const el=words[0].parentElement;if(!el)return;
-   const r=el.getBoundingClientRect();
-   const p=Math.min(1,Math.max(0,(window.innerHeight*.88-r.top)/(window.innerHeight*.62)));
-   const lit=Math.floor(p*words.length);
-   words.forEach((w,i)=>{w.style.opacity=i<lit?'1':'0.16';});
-  };
-  const onScroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(update);};
-  update();window.addEventListener('scroll',onScroll,{passive:true});
-  return()=>{window.removeEventListener('scroll',onScroll);cancelAnimationFrame(raf);};
- },[]);
 
  const run=(a:Action)=>{setOpen(false);a.run();};
  return (
