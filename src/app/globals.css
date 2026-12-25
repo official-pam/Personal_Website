@@ -1156,11 +1156,11 @@ html[data-theme="light"] .hero-model-credit{opacity:1;visibility:visible}
 
 /* Coupe study section (2026-12-25, slop-reviewed): plain solid stage,
    hairline top rule, one factual caption. No vignette gradient, no
-   letterbox bars, no progress bar or counters. 230svh of scroll is
-   enough for four finishes; more was padding. overflow-x:clip (not
-   hidden) on the page wrapper so position:sticky keeps working. */
+   letterbox bars, no progress bar or counters. 280svh of scroll for
+   five finishes, same share each as four had at 230svh. overflow-x:clip
+   (not hidden) on the page wrapper so position:sticky keeps working. */
 .experience{overflow-x:clip}
-.cinematic{position:relative;height:230svh;background:#0a0a0a;border-top:1px solid #2a2a2a}
+.cinematic{position:relative;height:280svh;background:#0a0a0a;border-top:1px solid #2a2a2a}
 .cinematic-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:#0a0a0a;color:#ededed}
 .cinematic-host{position:absolute;inset:0}
 .cinematic-host canvas{width:100%;height:100%;display:block}
