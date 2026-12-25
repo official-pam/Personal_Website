@@ -1153,3 +1153,42 @@ html[data-theme="light"] .hero-model-credit{opacity:1;visibility:visible}
  .top-actions{gap:6px}
  .sound-toggle{display:none}
 }
+
+/* Cinematic coupe showpiece (2026-12-25): pinned full-viewport stage,
+   scroll rotates the coupe and steps the finish black -> graphite ->
+   silver -> white. Monochrome only. overflow-x:clip (not hidden) on the
+   page wrapper so position:sticky keeps working. */
+.experience{overflow-x:clip}
+.cinematic{position:relative;height:340svh;background:#0a0a0a}
+.cinematic-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:#0a0a0a;color:#ededed}
+.cinematic-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 90% 70% at 50% 46%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.cinematic-host{position:absolute;inset:0}
+.cinematic-host canvas{width:100%;height:100%;display:block}
+.cinematic-poster{position:absolute;inset:0;display:grid;place-items:center;color:#8a8a8a}
+.cinematic-poster svg{width:min(78vw,720px);height:auto}
+.cinematic-letterbox{position:absolute;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 5%;font:10px var(--mono);letter-spacing:.14em;color:#a8a8a8}
+.cinematic-letterbox-top{top:0;border-bottom:1px solid #ffffff1f}
+.cinematic-letterbox-bottom{bottom:0;border-top:1px solid #ffffff1f}
+.cinematic-progress{flex:1;max-width:340px;height:1px;background:#ffffff2b;overflow:hidden}
+.cinematic-progress>span{display:block;height:100%;background:#ededed;transform:scaleX(0);transform-origin:left}
+.cinematic-caption{position:absolute;z-index:3;left:5%;bottom:11svh;max-width:min(560px,86vw);animation:cinematic-caption-in .55s ease both}
+@keyframes cinematic-caption-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.cinematic-finish{margin:0;font:600 clamp(44px,8vw,96px)/1 var(--serif);letter-spacing:-.02em;color:#f5f5f5}
+.cinematic-note{margin:14px 0 0;font-size:15px;line-height:1.65;color:#c9c9c9;max-width:46ch}
+.cinematic-load{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:6px;padding:18px 26px;background:#ededed;color:#111;border:0;cursor:pointer;text-align:center}
+.cinematic-load strong{font:600 15px var(--sans)}
+.cinematic-load small{font:10px var(--mono);letter-spacing:.06em;color:#444}
+.cinematic-failed{position:absolute;z-index:4;left:5%;right:5%;top:46%;text-align:center;font:11px var(--mono);letter-spacing:.08em;color:#a8a8a8}
+html[data-theme="light"] .cinematic{background:#f4f4f4}
+html[data-theme="light"] .cinematic-stage{background:#f4f4f4;color:#141414}
+html[data-theme="light"] .cinematic-stage::after{background:radial-gradient(ellipse 90% 70% at 50% 46%,transparent 55%,rgba(0,0,0,.14) 100%)}
+html[data-theme="light"] .cinematic-letterbox{color:#555}
+html[data-theme="light"] .cinematic-letterbox-top{border-bottom-color:#0000001f}
+html[data-theme="light"] .cinematic-letterbox-bottom{border-top-color:#0000001f}
+html[data-theme="light"] .cinematic-progress{background:#0000002b}
+html[data-theme="light"] .cinematic-progress>span{background:#141414}
+html[data-theme="light"] .cinematic-finish{color:#111}
+html[data-theme="light"] .cinematic-note{color:#3d3d3d}
+html[data-theme="light"] .cinematic-load{background:#141414;color:#f5f5f5}
+html[data-theme="light"] .cinematic-load small{color:#bdbdbd}
+@media (prefers-reduced-motion:reduce){.cinematic-caption{animation:none}}

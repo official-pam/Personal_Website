@@ -12,6 +12,8 @@ export type BuiltStudy = {
   group: THREE.Group;
   /** Pose the model at animation time t (seconds). Called every frame. */
   update: (t: number) => void;
+  /** Shared body-paint material (coupe only) for scroll-driven finish changes. */
+  paint?: THREE.MeshPhysicalMaterial;
 };
 
 /* ---------------- materials & textures ---------------- */
@@ -530,6 +532,13 @@ function buildCoupe(): BuiltStudy {
   const car = new THREE.Group();
   const clay = MAT.clay();
   const clayDark = MAT.clayDark();
+  // Body paint: one shared physical material so the cinematic section can
+  // step the finish black -> graphite -> silver -> white on scroll. The
+  // study card keeps the clay look via the renderer's default stage.
+  const paint = new THREE.MeshPhysicalMaterial({
+    color: 0x838383, roughness: 0.6, metalness: 0.05,
+    clearcoat: 0, clearcoatRoughness: 0.4,
+  });
 
   // lower body: GT-R-like side profile, length along X, nose +X
   const body = smoothProfile(
@@ -538,7 +547,7 @@ function buildCoupe(): BuiltStudy {
       [0.55, 1.02], [1.55, 0.94], [2.25, 0.78], [2.45, 0.55], [2.42, 0.3],
       [1.9, 0.2], [-1.9, 0.2],
     ],
-    1.72, 0.16, clay,
+    1.72, 0.16, paint,
   );
   car.add(body);
   // cabin / greenhouse
@@ -553,15 +562,15 @@ function buildCoupe(): BuiltStudy {
   // roof panel in body clay
   const roof = smoothProfile(
     [[-0.95, 1.56], [-0.4, 1.66], [0.35, 1.64], [0.75, 1.5], [0.6, 1.44], [-0.7, 1.46]],
-    1.2, 0.08, clay,
+    1.2, 0.08, paint,
   );
   car.add(roof);
   // fender haunches
   for (const side of [-1, 1]) {
-    const rear = ball(0.62, clay, -1.62, 0.72, side * 0.72);
+    const rear = ball(0.62, paint, -1.62, 0.72, side * 0.72);
     rear.scale.set(1.25, 0.72, 0.42);
     car.add(rear);
-    const front = ball(0.55, clay, 1.62, 0.68, side * 0.72);
+    const front = ball(0.55, paint, 1.62, 0.68, side * 0.72);
     front.scale.set(1.2, 0.68, 0.4);
     car.add(front);
     // side skirt + door crease
@@ -569,7 +578,7 @@ function buildCoupe(): BuiltStudy {
     car.add(rbox(1.5, 0.035, 0.03, 0.01, clayDark, -0.1, 0.78, side * 0.9));
     // mirrors
     car.add(strut(v3(0.95, 1.18, side * 0.72), v3(1.0, 1.26, side * 0.98), 0.03, clayDark));
-    const mirror = rbox(0.22, 0.13, 0.09, 0.04, clay, 1.02, 1.28, side * 1.02);
+    const mirror = rbox(0.22, 0.13, 0.09, 0.04, paint, 1.02, 1.28, side * 1.02);
     car.add(mirror);
     // headlights / taillights
     const head = ball(0.16, clayDark, 2.34, 0.72, side * 0.55);
@@ -602,11 +611,11 @@ function buildCoupe(): BuiltStudy {
   }
   // rear spoiler
   for (const side of [-1, 1]) {
-    const upright = rbox(0.34, 0.3, 0.07, 0.02, clay, -2.18, 1.22, side * 0.62);
+    const upright = rbox(0.34, 0.3, 0.07, 0.02, paint, -2.18, 1.22, side * 0.62);
     upright.rotation.z = 0.18;
     car.add(upright);
   }
-  const wing = rbox(0.52, 0.07, 1.78, 0.03, clay, -2.3, 1.42, 0);
+  const wing = rbox(0.52, 0.07, 1.78, 0.03, paint, -2.3, 1.42, 0);
   wing.rotation.z = 0.1;
   car.add(wing);
   for (const side of [-1, 1]) {
@@ -672,7 +681,7 @@ function buildCoupe(): BuiltStudy {
   car.position.y = -0.72;
   const group = new THREE.Group();
   group.add(car);
-  return { group, update: () => undefined };
+  return { group, update: () => undefined, paint };
 }
 
 /* ---------------- 3 · cute wheeled rover ---------------- */
