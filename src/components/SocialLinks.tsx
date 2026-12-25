@@ -2,7 +2,7 @@ const links=[
  {name:'X',href:'https://x.com/official_pam8',mark:'x'},
  {name:'Instagram',href:'https://www.instagram.com/_official_pam/',mark:'instagram'},
  {name:'LinkedIn',href:'https://www.linkedin.com/in/emmanueljohn8/',mark:'linkedin'},
- {name:'Reddit',href:'https://www.reddit.com/u/Big_Technician_6023/s/qQpfYjUSjd',mark:'reddit'},
+ {name:'Reddit',href:'https://www.reddit.com/user/Big_Technician_6023/',mark:'reddit'},
  {name:'GitHub',href:'https://github.com/official-pam',mark:'github'}
 ] as const;
 

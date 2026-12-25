@@ -143,7 +143,7 @@ export default function Experience({locale}:{locale:Locale}){
     const max=document.documentElement.scrollHeight-window.innerHeight;
     const progress=max>0?Math.min(y/max,1):0;
     if(journeyFillRef.current)journeyFillRef.current.style.transform=`scaleY(${progress})`;
-    const bank=reduceMotion?0:clamp(velocity*0.06,-3.4,3.4);
+    const bank=reduceMotion?0:clamp(velocity*0.02,-1.1,1.1);
     // Nitro follows speed with its own smoothing so the flame grows and
     // dies like a throttle, not a switch.
     const nitroTarget=reduceMotion?0:clamp((Math.abs(velocity)-2.2)/26,0,1);
@@ -175,10 +175,10 @@ export default function Experience({locale}:{locale:Locale}){
         const falloff=Math.max(0,1-Math.abs(d)/1.45);
         const stable=section===engineering?1-damp:1;
         if(stable<0.02){if(section.style.transform)section.style.transform='';return}
-        const pitch=(clamp(d,-1,1)*3.3*(1-Math.abs(d)*0.22)*stable).toFixed(3);
+        const pitch=(clamp(d,-1,1)*1.1*(1-Math.abs(d)*0.22)*stable).toFixed(3);
         const roll=(bank*falloff*stable).toFixed(3);
-        const scale=(1-Math.abs(d)*0.014*stable).toFixed(4);
-        const lift=(d*18*falloff*stable).toFixed(2);
+        const scale=(1-Math.abs(d)*0.004*stable).toFixed(4);
+        const lift=(d*6*falloff*stable).toFixed(2);
         section.style.transform=`perspective(1300px) translateY(${lift}px) rotateX(${pitch}deg) rotateZ(${roll}deg) scale(${scale})`;
       });
     }
@@ -194,12 +194,6 @@ export default function Experience({locale}:{locale:Locale}){
    if(entry.target.id!==landedId){
      landedId=entry.target.id;
      playLanding();
-     // No touchdown settle on Engineering: the 3D cards stay rock-steady.
-     if(!reduceMotion&&entry.target.id!=='engineering'){
-       const el=entry.target as HTMLElement;
-       el.classList.remove('just-landed');void el.offsetWidth;el.classList.add('just-landed');
-       window.setTimeout(()=>el.classList.remove('just-landed'),980);
-     }
    }
   }),{rootMargin:'-38% 0px -55% 0px'});
   ids.forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el)});
@@ -219,32 +213,16 @@ export default function Experience({locale}:{locale:Locale}){
   return()=>observer.disconnect();
  },[locale]);
  useEffect(()=>{
-  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData===true||(navigator.hardwareConcurrency||8)<=2;
-  if(reduceMotion){const onScroll=()=>document.documentElement.classList.toggle('hero-scrolled',window.scrollY>24);onScroll();window.addEventListener('scroll',onScroll,{passive:true});return()=>{window.removeEventListener('scroll',onScroll);document.documentElement.classList.remove('hero-scrolled')}}
-  const root=document.querySelector('.experience');
-  if(!root)return;
-  let context:{revert:()=>void}|undefined;let cancelled=false;
-  // GSAP + ScrollTrigger are only needed for the pinned hero scrub, so they
-  // load as a separate chunk after first paint instead of blocking it.
-  void Promise.all([import('gsap'),import('gsap/ScrollTrigger')]).then(([{gsap},{ScrollTrigger}])=>{
-   if(cancelled)return;
-   gsap.registerPlugin(ScrollTrigger);
-   context=gsap.context(()=>{
-    const intro=gsap.timeline({scrollTrigger:{trigger:'.hero',start:'top top',end:window.innerWidth>700?'+=100%':'+=58%',scrub:1.2,pin:window.innerWidth>700,anticipatePin:1}});
-   intro.to('.hero-copy',{y:-42,autoAlpha:0,ease:'none'},0)
-    .to('.portrait-mat',{scale:.92,x:'-4vw',y:'1vh',clipPath:'inset(2% 2% 3% 2% round 2px)',ease:'none'},0)
-     .fromTo('.hero-helmet-layer',{clipPath:'inset(0 0 0 100%)',autoAlpha:0},{clipPath:'inset(0)',autoAlpha:1,duration:1.1,ease:'none'},0)
-     .fromTo('.hero-model-credit',{autoAlpha:0},{autoAlpha:1,duration:.48,ease:'none'},.48)
-    .to('.hero-transition',{autoAlpha:1,y:0,ease:'none'},.24)
-    .to('.hero-counter',{autoAlpha:0,ease:'none'},.12);
-   },root);
-  });
-  return()=>{cancelled=true;context?.revert()};
+  // Calm hero: no pinned GSAP scrub. Past 45% of the hero, the face-to-robot
+  // layer crossfades in via CSS; everything else stays put.
+  const onScroll=()=>document.documentElement.classList.toggle('hero-scrolled',window.scrollY>window.innerHeight*0.45);
+  onScroll();window.addEventListener('scroll',onScroll,{passive:true});
+  return()=>{window.removeEventListener('scroll',onScroll);document.documentElement.classList.remove('hero-scrolled')};
  },[locale]);
  const navIds=['philosophy','work','journey','beyond'];
  async function speak(text:string,index:number){if(!text.trim()||text.length>6000)return;stopVoice();setVoiceError('');setVoiceIndex(index);try{const response=await fetch('/api/ai-twin/voice-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});if(!response.ok)throw new Error(t.voiceUnavailable);const blob=await response.blob();const url=URL.createObjectURL(blob);if(voiceObjectUrl.current)URL.revokeObjectURL(voiceObjectUrl.current);voiceObjectUrl.current=url;const audio=voiceAudio.current;if(!audio)throw new Error(t.voiceUnavailable);audio.src=url;await audio.play().catch(()=>{})}catch{stopVoice();setVoiceError(t.voiceUnavailable)}}
  async function ask(preset?:string){const value=(preset??question).trim();if(!value||pending)return;setQuestion('');setChatError('');setPending(true);setMessages(current=>[...current,{role:'user',content:value},{role:'assistant',content:''}]);let answer='';
-  try{const response=await fetch('/api/ai-twin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:value,history:messages.slice(-10),locale})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(typeof data.error==='string'?data.error:t.twinUnavailable)}if(!response.body)throw new Error(t.twinUnavailable);const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='';
+  try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),45000);let response:Response;try{response=await fetch('/api/ai-twin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:value,history:messages.slice(-10),locale}),signal:controller.signal})}catch{throw new Error(locale==='en'?'Network problem — check your connection and try again.':'Netzwerkproblem — bitte Verbindung prüfen und erneut versuchen.')}finally{clearTimeout(timer)}if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(typeof data.error==='string'?data.error:t.twinUnavailable)}if(!response.body)throw new Error(t.twinUnavailable);const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='';
    const consume=(block:string)=>{const data=block.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trim()).join('\n');if(!data||data==='[DONE]')return;try{const event=JSON.parse(data);let delta='';if(event.type==='response.output_text.delta'&&typeof event.delta==='string')delta=event.delta;else if(Array.isArray(event.candidates)){delta=event.candidates.flatMap((candidate:{content?:{parts?:Array<{text?:string}>}})=>candidate.content?.parts||[]).map(part=>typeof part.text==='string'?part.text:'').join('')}if(delta){answer+=delta;setMessages(current=>{const next=[...current];const last=next[next.length-1];if(last?.role==='assistant')next[next.length-1]={role:'assistant',content:answer};return next})}else if(event.type==='error'||event.type==='response.failed'||event.error)throw new Error(t.twinUnavailable)}catch(error){if(error instanceof SyntaxError)return;throw error}};
    while(true){const {value:chunk,done}=await reader.read();buffer+=decoder.decode(chunk||new Uint8Array(),{stream:!done});const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||'';for(const block of blocks)consume(block);if(done)break}if(!answer)throw new Error(t.twinUnavailable)
   }catch(error){setChatError(error instanceof Error?error.message:t.twinUnavailable);setMessages(current=>current[current.length-1]?.role==='assistant'?current.slice(0,-1):current)}finally{setPending(false)}}

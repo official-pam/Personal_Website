@@ -1089,3 +1089,20 @@ html[data-theme="light"] .button-light{background:#141316!important;color:#fff!i
 @media(prefers-reduced-motion:reduce){
   .scene-entering>:not(.section-index){opacity:1!important;transform:none!important;transition:none!important}
 }
+
+/* Calm-motion + tech type (2026-12-25): engineered, not a demo reel.
+   Headings Space Grotesk, body Inter, labels JetBrains Mono (layout.tsx).
+   Only gentle reveal + subtler plane + 3D turntable remain. */
+:root{--serif:'Space Grotesk',var(--font-serif),sans-serif;--sans:'Inter',var(--font-sans),sans-serif;--mono:'JetBrains Mono',var(--font-mono),monospace}
+h1,h2,h3,.wordmark,.marquee-item{letter-spacing:-.03em}
+.hero h1 em{font-style:normal}
+.manifesto h2 span:last-child,.work-heading h2 span:last-child,.beyond-heading h2 span:last-child,.closing h2 span:last-child{font-style:normal;color:var(--accent-ink)}
+.hero-helmet-layer{transition:clip-path .8s ease,opacity .6s ease,visibility .6s}
+html.hero-scrolled .hero-helmet-layer{clip-path:inset(0);opacity:1;visibility:visible}
+html.hero-scrolled .hero-model-credit{opacity:1;visibility:visible}
+.hero-transition{display:none!important}
+.machine-orbit,.orbit-a,.orbit-b{animation:none!important}
+.project-arrow,.social-link,.button,.discipline,.interest,.timeline-entry{transition:background .2s ease,color .2s ease,border-color .2s ease!important}
+.research-frame img{transition:none!important}
+.research-frame:hover img{transform:none!important}
+.scene-entering>:not(.section-index){transform:translateY(10px);transition:opacity .5s ease,transform .5s ease;transition-delay:0ms!important}

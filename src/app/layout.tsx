@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { DM_Mono, DM_Sans, Playfair_Display } from 'next/font/google';
+import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
 /*
@@ -9,18 +9,18 @@ import './globals.css';
  * named these families but nothing ever loaded them, so every visitor got
  * Arial/Georgia fallbacks.
  */
-const sans = DM_Sans({
+const sans = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
 });
-const serif = Playfair_Display({
+const serif = Space_Grotesk({
   subsets: ['latin'],
-  style: ['normal', 'italic'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-serif',
   display: 'swap',
 });
-const mono = DM_Mono({
+const mono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['400', '500'],
   preload: false,
@@ -29,9 +29,9 @@ const mono = DM_Mono({
 });
 
 const siteUrl = 'https://official-pam.vercel.app';
-const title = 'official_pam — Beyond the Interface';
+const title = 'official_pam — Mechatronics & ML Engineer';
 const description =
-  'Engineering intelligent systems. Building ideas into reality. The personal portfolio of John Pam Emmanuel — mechatronics engineering, machine learning and creative work.';
+  'John Pam Emmanuel — final-year Mechatronics Engineering student at FUT Minna, ML/AI engineer and PTDF scholar. Pipeline leak detection, agricultural robotics, RAG and computer vision.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

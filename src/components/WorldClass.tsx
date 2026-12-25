@@ -119,25 +119,6 @@ export default function WorldClass({locale,theme,soundOn,onToggleTheme,onToggleS
  },[]);
 
 
- /* Manifesto word scrub */
- useEffect(()=>{
-  const words=[...document.querySelectorAll<HTMLElement>('.manifesto-word')];
-  if(!words.length)return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   words.forEach(w=>{w.style.opacity='1';});return;
-  }
-  let raf=0;
-  const update=()=>{
-   const el=words[0].parentElement;if(!el)return;
-   const r=el.getBoundingClientRect();
-   const p=Math.min(1,Math.max(0,(window.innerHeight*.88-r.top)/(window.innerHeight*.62)));
-   const lit=Math.floor(p*words.length);
-   words.forEach((w,i)=>{w.style.opacity=i<lit?'1':'0.16';});
-  };
-  const onScroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(update);};
-  update();window.addEventListener('scroll',onScroll,{passive:true});
-  return()=>{window.removeEventListener('scroll',onScroll);cancelAnimationFrame(raf);};
- },[]);
 
  const run=(a:Action)=>{setOpen(false);a.run();};
  return (
