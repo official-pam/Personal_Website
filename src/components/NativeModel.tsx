@@ -129,7 +129,8 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
       ?.saveData;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion) setAutoRotate(false);
-    if (saveData || reduceMotion) {
+    const lowPower=(navigator.hardwareConcurrency||8)<=2||((navigator as Navigator&{deviceMemory?:number}).deviceMemory||8)<=2;
+    if (saveData || reduceMotion || lowPower) {
       setNeedsConsent(true);
       if (reduceMotion) {
         playingRef.current = false;
