@@ -122,10 +122,10 @@ export async function mountNativeModel(
   // a paler ground glow in light mode so models sit naturally on white.
   const applyTheme = () => {
     const light = document.documentElement.dataset.theme === 'light';
-    renderer.toneMappingExposure = light ? 1.02 : 1.08;
+    renderer.toneMappingExposure = options.cinematic ? (light ? 1.1 : 1.22) : light ? 1.02 : 1.08;
     scene.environmentIntensity = light ? 0.8 : 0.55;
     if (hemi) hemi.intensity = light ? 1.05 : 0.75;
-    key.intensity = light ? 2.2 : 2.6;
+    key.intensity = options.cinematic ? (light ? 2.8 : 3.6) : light ? 2.2 : 2.6;
     violet.intensity = light ? 10 : 22;
     rim.intensity = light ? 0.8 : 1.25;
   };
@@ -141,7 +141,7 @@ export async function mountNativeModel(
   // with roughness kept at 0.30 so it reads as paint, not a mirror.
   // These numbers are quoted in the section caption.
   const FINISHES = [
-    { color: new THREE.Color(0x101010), roughness: 0.2, metalness: 0, clearcoat: 1 },
+    { color: new THREE.Color(0x232323), roughness: 0.2, metalness: 0, clearcoat: 1 },
     { color: new THREE.Color(0x3d3d3d), roughness: 0.28, metalness: 0.15, clearcoat: 0.8 },
     { color: new THREE.Color(0xb8b8b8), roughness: 0.22, metalness: 0.45, clearcoat: 0.6 },
     { color: new THREE.Color(0xf4f4f4), roughness: 0.2, metalness: 0, clearcoat: 1 },
@@ -168,9 +168,12 @@ export async function mountNativeModel(
   const halfHeight = (size.y * scale) / 2;
   const frameCamera = (aspect: number) => {
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const forHeight = (halfHeight * 1.14) / tanHalfFov;
-    const forWidth = (sweepRadius * 1.1) / (tanHalfFov * Math.max(aspect, 0.4));
-    camera.position.z = Math.max(forHeight, forWidth) + sweepRadius * 0.55;
+    // Cinematic stage: fill the frame (slight crop of the sweep is fine,
+    // the car is the subject); cards keep clip-proof margins.
+    const margin = options.cinematic ? 0.94 : 1.1;
+    const forHeight = (halfHeight * (options.cinematic ? 1.02 : 1.14)) / tanHalfFov;
+    const forWidth = (sweepRadius * margin) / (tanHalfFov * Math.max(aspect, 0.4));
+    camera.position.z = Math.max(forHeight, forWidth) + sweepRadius * (options.cinematic ? 0.3 : 0.55);
     camera.position.y = options.cameraY ?? 0.85;
     camera.lookAt(0, 0, 0);
   };
