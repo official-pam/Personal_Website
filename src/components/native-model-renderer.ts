@@ -42,8 +42,8 @@ function groundGlow(): THREE.Mesh {
   const context = canvas.getContext('2d');
   if (context) {
     const gradient = context.createRadialGradient(128, 128, 8, 128, 128, 128);
-    gradient.addColorStop(0, 'rgba(167,139,250,0.30)');
-    gradient.addColorStop(0.45, 'rgba(124,58,237,0.13)');
+    gradient.addColorStop(0, 'rgba(153,153,153,0.30)');
+    gradient.addColorStop(0.45, 'rgba(85,85,85,0.13)');
     gradient.addColorStop(1, 'rgba(0,0,0,0)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, 256, 256);
@@ -90,7 +90,7 @@ export async function mountNativeModel(
   camera.position.set(0, options.cameraY ?? 0.85, 7.9);
   camera.lookAt(0, 0, 0);
 
-  scene.add(new THREE.HemisphereLight(0xf4f1ea, 0x17141f, 0.75));
+  scene.add(new THREE.HemisphereLight(0xf1f1f1, 0x151515, 0.75));
   const key = new THREE.DirectionalLight(0xffffff, 2.6);
   key.position.set(3.5, 5.5, 4);
   key.castShadow = true;
@@ -102,13 +102,13 @@ export async function mountNativeModel(
   key.shadow.radius = 6;
   key.shadow.bias = -0.0004;
   scene.add(key);
-  const violet = new THREE.PointLight(0x7c3aed, 22, 24);
-  violet.position.set(-4.5, 2.2, -3);
-  scene.add(violet);
-  const rim = new THREE.DirectionalLight(0xc4b5fd, 1.25);
+  const grey = new THREE.PointLight(0x555555, 22, 24);
+  grey.position.set(-4.5, 2.2, -3);
+  scene.add(grey);
+  const rim = new THREE.DirectionalLight(0xbdbdbd, 1.25);
   rim.position.set(-3, 3, -4.5);
   scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.5);
+  const fill = new THREE.DirectionalLight(0xe8e8e8, 0.5);
   fill.position.set(-4, 1.2, 4.5);
   scene.add(fill);
   const hemi = scene.children.find(
@@ -122,7 +122,7 @@ export async function mountNativeModel(
     scene.environmentIntensity = light ? 0.8 : 0.55;
     if (hemi) hemi.intensity = light ? 1.05 : 0.75;
     key.intensity = light ? 2.2 : 2.6;
-    violet.intensity = light ? 10 : 22;
+    grey.intensity = light ? 10 : 22;
     rim.intensity = light ? 0.8 : 1.25;
   };
   applyTheme();
