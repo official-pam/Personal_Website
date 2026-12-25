@@ -35,7 +35,7 @@ function canvasTexture(size: number, draw: (c: CanvasRenderingContext2D, s: numb
 
 function carbonTexture() {
   return canvasTexture(128, (ctx, s) => {
-    ctx.fillStyle = '#181818';
+    ctx.fillStyle = '#17181a';
     ctx.fillRect(0, 0, s, s);
     const cell = s / 8;
     for (let y = 0; y < 8; y++) {
@@ -44,9 +44,9 @@ function carbonTexture() {
         const grad = horizontal
           ? ctx.createLinearGradient(x * cell, y * cell, x * cell, (y + 1) * cell)
           : ctx.createLinearGradient(x * cell, y * cell, (x + 1) * cell, y * cell);
-        grad.addColorStop(0, '#111111');
-        grad.addColorStop(0.5, '#3d3d3d');
-        grad.addColorStop(1, '#0d0d0d');
+        grad.addColorStop(0, '#101114');
+        grad.addColorStop(0.5, '#3a3d42');
+        grad.addColorStop(1, '#0c0d0f');
         ctx.fillStyle = grad;
         ctx.fillRect(x * cell + 0.5, y * cell + 0.5, cell - 1, cell - 1);
       }
@@ -56,7 +56,7 @@ function carbonTexture() {
 
 function solarTexture() {
   return canvasTexture(256, (ctx, s) => {
-    ctx.fillStyle = '#151515';
+    ctx.fillStyle = '#0a1626';
     ctx.fillRect(0, 0, s, s);
     const cols = 6;
     const rows = 4;
@@ -65,12 +65,12 @@ function solarTexture() {
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
         const grad = ctx.createLinearGradient(x * cw, y * ch, (x + 1) * cw, (y + 1) * ch);
-        grad.addColorStop(0, '#484848');
-        grad.addColorStop(0.55, '#202020');
-        grad.addColorStop(1, '#646464');
+        grad.addColorStop(0, '#1d4e86');
+        grad.addColorStop(0.55, '#0d2242');
+        grad.addColorStop(1, '#2a6db0');
         ctx.fillStyle = grad;
         ctx.fillRect(x * cw + 2, y * ch + 2, cw - 4, ch - 4);
-        ctx.strokeStyle = 'rgba(193,193,193,0.5)';
+        ctx.strokeStyle = 'rgba(150,200,255,0.5)';
         ctx.lineWidth = 1;
         for (let i = 1; i < 4; i++) {
           ctx.beginPath();
@@ -85,15 +85,15 @@ function solarTexture() {
 
 function blueprintTexture() {
   return canvasTexture(512, (ctx, s) => {
-    ctx.fillStyle = '#111111';
+    ctx.fillStyle = '#101116';
     ctx.fillRect(0, 0, s, s);
-    ctx.strokeStyle = 'rgba(153,153,153,0.16)';
+    ctx.strokeStyle = 'rgba(167,139,250,0.16)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= 8; i++) {
       ctx.beginPath(); ctx.moveTo((s / 8) * i, 0); ctx.lineTo((s / 8) * i, s); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, (s / 8) * i); ctx.lineTo(s, (s / 8) * i); ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(153,153,153,0.4)';
+    ctx.strokeStyle = 'rgba(167,139,250,0.4)';
     ctx.strokeRect(s * 0.12, s * 0.12, s * 0.76, s * 0.76);
     ctx.beginPath();
     ctx.arc(s / 2, s / 2, s * 0.3, 0, Math.PI * 2);
@@ -107,40 +107,40 @@ const MAT = {
     map.repeat.set(3, 1);
     return new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.55 });
   },
-  darkMetal: () => std(0x2d2d2d, 0.38, 0.72),
-  gunmetal: () => std(0x404040, 0.34, 0.78),
-  silver: () => std(0xbcbcbc, 0.28, 0.9),
-  brushed: () => std(0x939393, 0.42, 0.85),
-  blackPlastic: () => std(0x151515, 0.55, 0.2),
-  rubber: () => std(0x0e0e0e, 0.92, 0.0),
-  whiteShell: () => std(0xf3f3f3, 0.24, 0.08),
-  clay: () => std(0x838383, 0.6, 0.05),
-  clayDark: () => std(0x565656, 0.66, 0.05),
+  darkMetal: () => std(0x2b2d30, 0.38, 0.72),
+  gunmetal: () => std(0x3d4046, 0.34, 0.78),
+  silver: () => std(0xb9bcc2, 0.28, 0.9),
+  brushed: () => std(0x8f939c, 0.42, 0.85),
+  blackPlastic: () => std(0x141518, 0.55, 0.2),
+  rubber: () => std(0x0e0e10, 0.92, 0.0),
+  whiteShell: () => std(0xf2f3f5, 0.24, 0.08),
+  clay: () => std(0x838385, 0.6, 0.05),
+  clayDark: () => std(0x565658, 0.66, 0.05),
   glass: () =>
     new THREE.MeshPhysicalMaterial({
-      color: 0x0e0e0e, roughness: 0.08, metalness: 0.1,
+      color: 0x0a0f16, roughness: 0.08, metalness: 0.1,
       clearcoat: 1, clearcoatRoughness: 0.08,
     }),
   lensOrange: () =>
     new THREE.MeshPhysicalMaterial({
-      color: 0x7a7a7a, roughness: 0.12, metalness: 0.1, clearcoat: 1,
-      emissive: 0x8d8d8d, emissiveIntensity: 0.85,
+      color: 0xd96a00, roughness: 0.12, metalness: 0.1, clearcoat: 1,
+      emissive: 0xff7a00, emissiveIntensity: 0.85,
     }),
-  glowGrey: () =>
+  glowViolet: () =>
     new THREE.MeshStandardMaterial({
-      color: 0x212121, emissive: 0x8c8c8c, emissiveIntensity: 2.6, roughness: 0.4,
+      color: 0x2a1a4d, emissive: 0x9d7bff, emissiveIntensity: 2.6, roughness: 0.4,
     }),
-  glowPale: () =>
+  glowBlue: () =>
     new THREE.MeshStandardMaterial({
-      color: 0x222222, emissive: 0xa1a1a1, emissiveIntensity: 2.2, roughness: 0.4,
+      color: 0x06283d, emissive: 0x2fb9ff, emissiveIntensity: 2.2, roughness: 0.4,
     }),
   glowOrange: () =>
     new THREE.MeshStandardMaterial({
-      color: 0x212121, emissive: 0x8f8f8f, emissiveIntensity: 2.8, roughness: 0.4,
+      color: 0x3d1c00, emissive: 0xff7a1a, emissiveIntensity: 2.8, roughness: 0.4,
     }),
   lamp: () =>
     new THREE.MeshStandardMaterial({
-      color: 0xf5f5f5, emissive: 0xebebeb, emissiveIntensity: 2.4, roughness: 0.3,
+      color: 0xfff4dd, emissive: 0xffe9bd, emissiveIntensity: 2.4, roughness: 0.3,
     }),
 };
 
@@ -264,7 +264,7 @@ function treadWheel(radius: number, width: number, hubColor: number) {
 }
 
 /** Caterpillar track along Z, centred at origin. Pads animate via offset. */
-function trackUnit(length: number, height: number, width: number, glow: 'pale' | 'grey') {
+function trackUnit(length: number, height: number, width: number, glow: 'blue' | 'violet') {
   const unit = new THREE.Group();
   const r = height / 2;
   const straight = length / 2 - r;
@@ -322,7 +322,7 @@ function trackUnit(length: number, height: number, width: number, glow: 'pale' |
       unit.add(w);
       wheels.push(w);
     }
-    const ring = torus(r * 0.44, 0.022, glow === 'pale' ? MAT.glowPale() : MAT.glowGrey(),
+    const ring = torus(r * 0.44, 0.022, glow === 'blue' ? MAT.glowBlue() : MAT.glowViolet(),
       side * width * 0.56, 0, straight);
     ring.rotation.y = Math.PI / 2;
     unit.add(ring);
@@ -368,7 +368,7 @@ function buildDrone(): BuiltStudy {
   // central hull, elongated along Z (nose +Z)
   const hull = smoothProfile(
     [[-1.15, -0.1], [-1.2, 0.14], [-0.7, 0.3], [0.35, 0.34], [0.95, 0.22], [1.22, 0.02], [1.05, -0.22], [0.2, -0.3], [-0.8, -0.26]],
-    0.78, 0.14, std(0x4e4e4e, 0.36, 0.7),
+    0.78, 0.14, std(0x4b4e55, 0.36, 0.7),
   );
   hull.rotation.y = -Math.PI / 2; // profile nose +X -> world +Z
   drone.add(hull);
@@ -447,7 +447,7 @@ function buildDrone(): BuiltStudy {
     drone.add(prop);
     props.push(prop);
     // status LED under pod
-    drone.add(ball(0.035, front ? MAT.glowPale() : MAT.glowOrange(), px, 0.02, pz));
+    drone.add(ball(0.035, front ? MAT.glowBlue() : MAT.glowOrange(), px, 0.02, pz));
   });
 
   // landing legs: raked carbon A-frames
@@ -533,10 +533,10 @@ function buildCoupe(): BuiltStudy {
   const clay = MAT.clay();
   const clayDark = MAT.clayDark();
   // Body paint: one shared physical material so the cinematic section can
-  // step the finish black -> graphite -> silver -> white on scroll. The
-  // study card keeps the clay look via the renderer's default stage.
+  // step the finish black -> graphite -> silver -> white -> gold on scroll.
+  // The study card keeps the clay look via the renderer's default stage.
   const paint = new THREE.MeshPhysicalMaterial({
-    color: 0x838383, roughness: 0.6, metalness: 0.05,
+    color: 0x838385, roughness: 0.6, metalness: 0.05,
     clearcoat: 0, clearcoatRoughness: 0.4,
   });
 
@@ -556,7 +556,7 @@ function buildCoupe(): BuiltStudy {
       [-1.55, 1.02], [-1.35, 1.38], [-0.75, 1.58], [0.05, 1.62], [0.7, 1.5],
       [1.25, 1.14], [1.35, 1.0], [-1.4, 0.98],
     ],
-    1.42, 0.15, std(0x454545, 0.5, 0.1),
+    1.42, 0.15, std(0x454547, 0.5, 0.1),
   );
   car.add(cabin);
   // roof panel in body clay
@@ -624,7 +624,7 @@ function buildCoupe(): BuiltStudy {
   // wheels + arch shadow discs
   const wheelPos: Array<[number, number]> = [[1.62, 0.8], [1.62, -0.8], [-1.62, 0.8], [-1.62, -0.8]];
   for (const [wx, wz] of wheelPos) {
-    const arch = cyl(0.52, 0.52, 0.1, std(0x2c2c2c, 0.9, 0), wx, 0.48, wz * 0.94, 40);
+    const arch = cyl(0.52, 0.52, 0.1, std(0x2c2c2e, 0.9, 0), wx, 0.48, wz * 0.94, 40);
     arch.rotation.x = Math.PI / 2;
     car.add(arch);
     const wheel = coupeWheel(0.47, 0.34);
@@ -632,7 +632,7 @@ function buildCoupe(): BuiltStudy {
     car.add(wheel);
   }
   // wireframe overlay: contour lines following the body, like the clay render
-  const lineMat = new THREE.LineBasicMaterial({ color: 0x262626, transparent: true, opacity: 0.85 });
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x262628, transparent: true, opacity: 0.85 });
   const contour = (pts: Array<[number, number, number]>) => {
     const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => v3(x, y, z)));
     const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(60));
@@ -697,7 +697,7 @@ function buildRover(): BuiltStudy {
   const nose = rbox(1.05, 0.62, 0.5, 0.09, dark, 0, -0.22, 1.05);
   nose.rotation.x = 0.1;
   rover.add(nose);
-  rover.add(rbox(0.92, 0.3, 0.12, 0.04, std(0x999999, 0.4, 0.2), 0, -0.58, 1.22));
+  rover.add(rbox(0.92, 0.3, 0.12, 0.04, std(0xf28c13, 0.4, 0.2), 0, -0.58, 1.22));
   for (let i = 0; i < 5; i++) {
     rover.add(rbox(0.08, 0.34, 0.03, 0.01, black, -0.32 + i * 0.16, -0.2, 1.32));
   }
@@ -721,7 +721,7 @@ function buildRover(): BuiltStudy {
     const wireCurve = new THREE.CatmullRomCurve3([
       v3(side * 0.3, 0.95, 0.1), v3(side * 0.48, 0.6, 0.3), v3(side * 0.34, 0.28, 0.42),
     ]);
-    rover.add(mesh(new THREE.TubeGeometry(wireCurve, 32, 0.022, 8), std(0x414141, 0.6, 0.1)));
+    rover.add(mesh(new THREE.TubeGeometry(wireCurve, 32, 0.022, 8), std(0xb3231b, 0.6, 0.1)));
   }
   // neck + head
   rover.add(cyl(0.2, 0.26, 0.3, dark, 0, 1.12, -0.1, 28));
@@ -762,7 +762,7 @@ function buildRover(): BuiltStudy {
     [-1.28, 0.95], [1.28, 0.95], [-1.28, -0.95], [1.28, -0.95],
   ];
   for (const [wx, wz] of wheelPos) {
-    const wheel = treadWheel(0.62, 0.52, 0x585858);
+    const wheel = treadWheel(0.62, 0.52, 0x2e5f8a);
     wheel.position.set(wx, -0.72, wz);
     rover.add(wheel);
     wheels.push(wheel);
@@ -811,12 +811,12 @@ function buildSolarRover(): BuiltStudy {
 
   // tracks
   const tracks = [-1, 1].map((side) => {
-    const t = trackUnit(3.1, 1.05, 0.78, 'pale');
+    const t = trackUnit(3.1, 1.05, 0.78, 'blue');
     t.unit.position.set(side * 1.18, -0.62, 0);
     rover.add(t.unit);
     // top deck plate with glow disc
     rover.add(rbox(0.8, 0.1, 2.2, 0.04, black, side * 1.18, -0.05, 0));
-    const disc = cyl(0.2, 0.2, 0.04, MAT.glowPale(), side * 1.18, 0.02, 0.72, 32);
+    const disc = cyl(0.2, 0.2, 0.04, MAT.glowBlue(), side * 1.18, 0.02, 0.72, 32);
     rover.add(disc);
     const discRing = torus(0.24, 0.02, MAT.silver(), side * 1.18, 0.03, 0.72);
     discRing.rotation.x = Math.PI / 2;
@@ -856,7 +856,7 @@ function buildSolarRover(): BuiltStudy {
   for (const side of [-1, 1]) {
     rover.add(ball(0.07, MAT.glowOrange(), side * 0.55, 0.18, 1.42));
   }
-  const noseBadge = cyl(0.11, 0.11, 0.05, MAT.glowPale(), 0, 0.3, 1.5, 28);
+  const noseBadge = cyl(0.11, 0.11, 0.05, MAT.glowBlue(), 0, 0.3, 1.5, 28);
   noseBadge.rotation.x = Math.PI / 2 - 0.18;
   rover.add(noseBadge);
 
@@ -912,13 +912,13 @@ function buildSolarRover(): BuiltStudy {
 
 function buildTrackedArm(): BuiltStudy {
   const robot = new THREE.Group();
-  const shell = std(0xbababa, 0.32, 0.35);
+  const shell = std(0xb8babe, 0.32, 0.35);
   const dark = MAT.darkMetal();
   const black = MAT.blackPlastic();
-  const grey = MAT.glowGrey();
+  const violet = MAT.glowViolet();
 
   const tracks = [-1, 1].map((side) => {
-    const t = trackUnit(2.7, 1.35, 0.72, 'grey');
+    const t = trackUnit(2.7, 1.35, 0.72, 'violet');
     t.unit.position.set(side * 0.98, -0.85, 0);
     robot.add(t.unit);
     return t;
@@ -930,7 +930,7 @@ function buildTrackedArm(): BuiltStudy {
   }
   // front lights
   for (const side of [-1, 1]) {
-    const lampRing = torus(0.11, 0.028, grey, side * 0.55, -0.72, 1.12);
+    const lampRing = torus(0.11, 0.028, violet, side * 0.55, -0.72, 1.12);
     robot.add(lampRing);
     robot.add(ball(0.07, MAT.lamp(), side * 0.55, -0.72, 1.14));
   }
@@ -945,12 +945,12 @@ function buildTrackedArm(): BuiltStudy {
   body.rotation.y = -Math.PI / 2;
   body.position.set(0, 0.28, -0.25);
   robot.add(body);
-  // side joint discs with grey rings
+  // side joint discs with violet rings
   for (const side of [-1, 1]) {
     const joint = cyl(0.3, 0.3, 0.14, dark, side * 0.56, 0.62, -0.55, 36);
     joint.rotation.z = Math.PI / 2;
     robot.add(joint);
-    const ring = torus(0.24, 0.03, grey, side * 0.64, 0.62, -0.55);
+    const ring = torus(0.24, 0.03, violet, side * 0.64, 0.62, -0.55);
     ring.rotation.y = Math.PI / 2;
     robot.add(ring);
   }
@@ -962,7 +962,7 @@ function buildTrackedArm(): BuiltStudy {
   shoulderDisc.rotation.z = Math.PI / 2;
   shoulder.add(shoulderDisc);
   for (const side of [-1, 1]) {
-    const ring = torus(0.19, 0.028, grey, side * 0.27, 0, 0);
+    const ring = torus(0.19, 0.028, violet, side * 0.27, 0, 0);
     ring.rotation.y = Math.PI / 2;
     shoulder.add(ring);
   }
@@ -981,7 +981,7 @@ function buildTrackedArm(): BuiltStudy {
   elbowDisc.rotation.z = Math.PI / 2;
   elbow.add(elbowDisc);
   for (const side of [-1, 1]) {
-    const ring = torus(0.17, 0.026, grey, side * 0.25, 0, 0);
+    const ring = torus(0.17, 0.026, violet, side * 0.25, 0, 0);
     ring.rotation.y = Math.PI / 2;
     elbow.add(ring);
   }
@@ -995,7 +995,7 @@ function buildTrackedArm(): BuiltStudy {
   const wristDisc = cyl(0.2, 0.2, 0.4, dark, 0, 0, 0, 28);
   wristDisc.rotation.z = Math.PI / 2;
   wrist.add(wristDisc);
-  const wristRing = torus(0.15, 0.024, grey, 0, 0, 0.22);
+  const wristRing = torus(0.15, 0.024, violet, 0, 0, 0.22);
   wrist.add(wristRing);
   // gripper: palm + two curved claws
   const palm = rbox(0.52, 0.34, 0.5, 0.09, shell, 0, 0.3, 0);
@@ -1010,7 +1010,7 @@ function buildTrackedArm(): BuiltStudy {
     const tip = rbox(0.13, 0.55, 0.24, 0.05, dark, side * 0.02, 0.78, 0);
     tip.rotation.z = side * 0.5;
     claw.add(tip);
-    const clawRing = torus(0.11, 0.02, grey, side * 0.16, 0.52, 0.16);
+    const clawRing = torus(0.11, 0.02, violet, side * 0.16, 0.52, 0.16);
     claw.add(clawRing);
     wrist.add(claw);
     claws.push(claw);
@@ -1039,7 +1039,7 @@ function buildTrackedArm(): BuiltStudy {
       const grip = 0.16 + (Math.sin(t * 1.1) * 0.5 + 0.5) * 0.3;
       claws[0].rotation.z = grip;
       claws[1].rotation.z = -grip;
-      grey.emissiveIntensity = 2.4 + Math.sin(t * 2.2) * 0.55;
+      violet.emissiveIntensity = 2.4 + Math.sin(t * 2.2) * 0.55;
       tracks.forEach((track) => {
         track.placePads(t * 0.4);
         track.wheels.forEach((w) => { w.rotation.x = t * 0.8; });

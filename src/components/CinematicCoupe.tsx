@@ -2,7 +2,7 @@
 
 // Coupe study section (2026-12-25): the procedural coupe on a plain
 // stage; scrolling turns it half a rotation and steps the paint finish
-// black -> graphite -> silver -> white. Monochrome, solid backgrounds,
+// black -> graphite -> silver -> white -> gold. Solid backgrounds,
 // no letterbox bars, counters or progress decoration (slop review).
 import { useEffect, useRef, useState } from 'react';
 import type { NativeModelHandle } from './native-model-renderer';
@@ -18,12 +18,14 @@ const STAGES: Record<'en' | 'de', Stage[]> = {
     { finish: 'Graphite', spec: 'roughness 0.28 · metalness 0.15 · clearcoat 0.8' },
     { finish: 'Silver', spec: 'roughness 0.22 · metalness 0.45 · clearcoat 0.6' },
     { finish: 'White', spec: 'roughness 0.20 · metalness 0.00 · clearcoat 1.0' },
+    { finish: 'Gold', spec: 'roughness 0.30 · metalness 0.95 · clearcoat 0.5' },
   ],
   de: [
     { finish: 'Schwarz', spec: 'Rauheit 0,20 · Metallanteil 0,00 · Klarlack 1,0' },
     { finish: 'Graphit', spec: 'Rauheit 0,28 · Metallanteil 0,15 · Klarlack 0,8' },
     { finish: 'Silber', spec: 'Rauheit 0,22 · Metallanteil 0,45 · Klarlack 0,6' },
     { finish: 'Weiß', spec: 'Rauheit 0,20 · Metallanteil 0,00 · Klarlack 1,0' },
+    { finish: 'Gold', spec: 'Rauheit 0,30 · Metallanteil 0,95 · Klarlack 0,5' },
   ],
 };
 
@@ -121,7 +123,7 @@ export default function CinematicCoupe({ locale }: { locale: 'en' | 'de' }) {
       const travel = Math.max(1, rect.height - window.innerHeight);
       const progress = Math.min(1, Math.max(0, -rect.top / travel));
       handleRef.current?.setScrollProgress(progress);
-      const next = Math.min(3, Math.floor(progress * 4));
+      const next = Math.min(4, Math.floor(progress * 5));
       setStage((current) => (current === next ? current : next));
     };
     const onScroll = () => {

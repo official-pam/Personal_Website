@@ -46,8 +46,8 @@ function groundGlow(): THREE.Mesh {
   const context = canvas.getContext('2d');
   if (context) {
     const gradient = context.createRadialGradient(128, 128, 8, 128, 128, 128);
-    gradient.addColorStop(0, 'rgba(153,153,153,0.30)');
-    gradient.addColorStop(0.45, 'rgba(85,85,85,0.13)');
+    gradient.addColorStop(0, 'rgba(167,139,250,0.30)');
+    gradient.addColorStop(0.45, 'rgba(124,58,237,0.13)');
     gradient.addColorStop(1, 'rgba(0,0,0,0)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, 256, 256);
@@ -94,7 +94,7 @@ export async function mountNativeModel(
   camera.position.set(0, options.cameraY ?? 0.85, 7.9);
   camera.lookAt(0, 0, 0);
 
-  scene.add(new THREE.HemisphereLight(0xf1f1f1, 0x151515, 0.75));
+  scene.add(new THREE.HemisphereLight(0xf4f1ea, 0x17141f, 0.75));
   const key = new THREE.DirectionalLight(0xffffff, 2.6);
   key.position.set(3.5, 5.5, 4);
   key.castShadow = true;
@@ -106,13 +106,13 @@ export async function mountNativeModel(
   key.shadow.radius = 6;
   key.shadow.bias = -0.0004;
   scene.add(key);
-  const grey = new THREE.PointLight(0x555555, 22, 24);
-  grey.position.set(-4.5, 2.2, -3);
-  scene.add(grey);
-  const rim = new THREE.DirectionalLight(0xbdbdbd, 1.25);
+  const violet = new THREE.PointLight(0x7c3aed, 22, 24);
+  violet.position.set(-4.5, 2.2, -3);
+  scene.add(violet);
+  const rim = new THREE.DirectionalLight(0xc4b5fd, 1.25);
   rim.position.set(-3, 3, -4.5);
   scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xe8e8e8, 0.5);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.5);
   fill.position.set(-4, 1.2, 4.5);
   scene.add(fill);
   const hemi = scene.children.find(
@@ -126,23 +126,26 @@ export async function mountNativeModel(
     scene.environmentIntensity = light ? 0.8 : 0.55;
     if (hemi) hemi.intensity = light ? 1.05 : 0.75;
     key.intensity = light ? 2.2 : 2.6;
-    grey.intensity = light ? 10 : 22;
+    violet.intensity = light ? 10 : 22;
     rim.intensity = light ? 0.8 : 1.25;
   };
   applyTheme();
   const onTheme = () => applyTheme();
   window.addEventListener('pam-theme', onTheme);
 
-  // Monochrome finish stages for the cinematic coupe: colour, roughness,
-  // metalness, clearcoat. Black -> graphite -> silver -> white, lerped.
-  // Paint is a dielectric clearcoat, not metal: metalness stays at or
-  // near zero except silver flake. Earlier values (0.25-0.9) read as
-  // chrome/plastic. These numbers are quoted in the section caption.
+  // Finish stages for the cinematic coupe: colour, roughness, metalness,
+  // clearcoat. Black -> graphite -> silver -> white -> gold, lerped.
+  // The first four are dielectric clearcoat paint: metalness stays at or
+  // near zero except silver flake. Gold is the exception: a metallic
+  // finish, so metalness is near 1 and the base colour carries the tint,
+  // with roughness kept at 0.30 so it reads as paint, not a mirror.
+  // These numbers are quoted in the section caption.
   const FINISHES = [
     { color: new THREE.Color(0x101010), roughness: 0.2, metalness: 0, clearcoat: 1 },
     { color: new THREE.Color(0x3d3d3d), roughness: 0.28, metalness: 0.15, clearcoat: 0.8 },
     { color: new THREE.Color(0xb8b8b8), roughness: 0.22, metalness: 0.45, clearcoat: 0.6 },
     { color: new THREE.Color(0xf4f4f4), roughness: 0.2, metalness: 0, clearcoat: 1 },
+    { color: new THREE.Color(0xc9a227), roughness: 0.3, metalness: 0.95, clearcoat: 0.5 },
   ];
   let scrollProgress = 0;
   let scrollTarget = 0;
