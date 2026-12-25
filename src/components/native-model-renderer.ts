@@ -135,11 +135,14 @@ export async function mountNativeModel(
 
   // Monochrome finish stages for the cinematic coupe: colour, roughness,
   // metalness, clearcoat. Black -> graphite -> silver -> white, lerped.
+  // Paint is a dielectric clearcoat, not metal: metalness stays at or
+  // near zero except silver flake. Earlier values (0.25-0.9) read as
+  // chrome/plastic. These numbers are quoted in the section caption.
   const FINISHES = [
-    { color: new THREE.Color(0x101010), roughness: 0.32, metalness: 0.25, clearcoat: 1 },
-    { color: new THREE.Color(0x3d3d3d), roughness: 0.42, metalness: 0.55, clearcoat: 0.7 },
-    { color: new THREE.Color(0xb8b8b8), roughness: 0.24, metalness: 0.9, clearcoat: 0.4 },
-    { color: new THREE.Color(0xf4f4f4), roughness: 0.3, metalness: 0.08, clearcoat: 1 },
+    { color: new THREE.Color(0x101010), roughness: 0.2, metalness: 0, clearcoat: 1 },
+    { color: new THREE.Color(0x3d3d3d), roughness: 0.28, metalness: 0.15, clearcoat: 0.8 },
+    { color: new THREE.Color(0xb8b8b8), roughness: 0.22, metalness: 0.45, clearcoat: 0.6 },
+    { color: new THREE.Color(0xf4f4f4), roughness: 0.2, metalness: 0, clearcoat: 1 },
   ];
   let scrollProgress = 0;
   let scrollTarget = 0;
@@ -258,12 +261,12 @@ export async function mountNativeModel(
     }
     built.update(animTime);
     if (options.cinematic) {
-      // Smoothstep-damped follow so scroll feels like a camera move,
-      // not a scrub. Rotation sweeps ~300 degrees across the section.
+      // Damped follow; half a rotation across the section (front
+      // three-quarter to rear three-quarter). No bobbing, no light
+      // sweep: the finish change is the only event.
       scrollProgress += (scrollTarget - scrollProgress) * Math.min(1, delta * 5);
       const p = scrollProgress;
-      turntable.rotation.y = options.initialRotation + p * Math.PI * 1.66;
-      turntable.position.y = Math.sin(p * Math.PI) * 0.06;
+      turntable.rotation.y = options.initialRotation + p * Math.PI;
       if (built.paint) {
         const scaled = Math.min(0.999, Math.max(0, p)) * (FINISHES.length - 1);
         const i = Math.floor(scaled);
@@ -276,9 +279,6 @@ export async function mountNativeModel(
         built.paint.metalness = a.metalness + (b.metalness - a.metalness) * eased;
         built.paint.clearcoat = a.clearcoat + (b.clearcoat - a.clearcoat) * eased;
       }
-      // Key light sweeps across the body as the finish changes.
-      key.position.x = 3.5 - p * 7;
-      key.intensity = (document.documentElement.dataset.theme === 'light' ? 2.2 : 2.6) + Math.sin(p * Math.PI) * 0.7;
     } else {
       turntable.rotation.y = options.initialRotation + spin + userRotation;
     }
