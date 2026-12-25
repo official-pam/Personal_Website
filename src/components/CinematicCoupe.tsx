@@ -34,22 +34,23 @@ export default function CinematicCoupe({ locale }: { locale: 'en' | 'de' }) {
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<NativeModelHandle | null>(null);
-  const [stage, setStage] = useState(0);
+  const [stage, setStage] = useState(1);
   const [ready, setReady] = useState(false);
   const [needsConsent, setNeedsConsent] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // Data-saver / reduced-motion / low-power: static poster + tap to load,
-  // same contract as the 3D studies. Nothing heavy downloads unasked.
+  // Only explicit signals gate the 3D: data saver or reduced motion.
+  // Guessed "low power" (core count / deviceMemory) wrongly left normal
+  // iPhones on the static poster, so it is gone: the study auto-loads
+  // as the section approaches the viewport.
+  const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
       ?.saveData;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const lowPower =
-      (navigator.hardwareConcurrency || 8) <= 2 ||
-      ((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8) <= 2;
-    if (saveData || reduceMotion || lowPower) setNeedsConsent(true);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setReduceMotion(reduce);
+    if (saveData || reduce) setNeedsConsent(true);
   }, []);
 
   const mayLoad = !needsConsent || consentGiven;
@@ -67,9 +68,9 @@ export default function CinematicCoupe({ locale }: { locale: 'en' | 'de' }) {
             hostRef.current as HTMLElement,
             {
               kind: 'coupe',
-              fit: 4.6,
+              fit: 5.4,
               initialRotation: -0.55,
-              cameraY: 0.55,
+              cameraY: 0.35,
               cinematic: true,
             },
             { playing: true, userRotation: 0 },
@@ -110,34 +111,66 @@ export default function CinematicCoupe({ locale }: { locale: 'en' | 'de' }) {
     };
   }, [mayLoad]);
 
-  // Scroll progress through the pinned section drives rotation + finish.
-  // Stage state only changes at thresholds; the progress bar is a ref
-  // transform, so scrolling never re-renders React per frame.
+  // Scroll scrubs rotation + finish; when the visitor stops scrolling
+  // for ~2s (or never scrolls), gentle idle motion takes over: the coupe
+  // keeps turning and the finish cycles black -> gold and back, so the
+  // section is alive on arrival, not only while scrolling. Reduced
+  // motion stays static. Stage state only changes at thresholds.
   useEffect(() => {
+    if (!ready) return;
     let raf = 0;
-    const update = () => {
-      raf = 0;
+    let last = performance.now();
+    let lastScrollAt = 0;
+    let idlePhase = 0.25; // start graphite->silver, visible on dark stage
+    let idleDirection = 1;
+    let inView = false;
+    const scrollProgress = () => {
       const section = sectionRef.current;
-      if (!section) return;
+      if (!section) return 0;
       const rect = section.getBoundingClientRect();
       const travel = Math.max(1, rect.height - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      return Math.min(1, Math.max(0, -rect.top / travel));
+    };
+    const apply = (progress: number) => {
       handleRef.current?.setScrollProgress(progress);
-      const next = Math.min(4, Math.floor(progress * 5));
+      const next = Math.min(4, Math.round(progress * 4));
       setStage((current) => (current === next ? current : next));
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const delta = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (!inView || document.hidden) return;
+      if (reduceMotion) {
+        apply(scrollProgress());
+        return;
+      }
+      if (now - lastScrollAt > 2000) {
+        idlePhase += idleDirection * delta / 16; // full cycle ~32s there and back
+        if (idlePhase >= 1) { idlePhase = 1; idleDirection = -1; }
+        if (idlePhase <= 0) { idlePhase = 0; idleDirection = 1; }
+        apply(idlePhase);
+      } else {
+        idlePhase = scrollProgress();
+        apply(idlePhase);
+      }
     };
-    update();
+    const onScroll = () => { lastScrollAt = performance.now(); };
+    const observer = new IntersectionObserver(
+      (entries) => { inView = entries.some((e) => e.isIntersecting); },
+      { rootMargin: '120px 0px', threshold: 0.01 },
+    );
+    if (sectionRef.current) observer.observe(sectionRef.current);
+    raf = requestAnimationFrame(tick);
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('touchmove', onScroll, { passive: true });
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('touchmove', onScroll);
+      cancelAnimationFrame(raf);
     };
-  }, [ready]);
+  }, [ready, reduceMotion]);
 
   const current = STAGES[locale][stage];
 
@@ -146,8 +179,8 @@ export default function CinematicCoupe({ locale }: { locale: 'en' | 'de' }) {
       <div className="cinematic-stage">
         <p className="cinematic-head">
           {german
-            ? 'Coupé-Studie. Im Code gebaut, kein Modell-Download. Scrollen ändert das Finish.'
-            : 'Coupe study. Built in code, no model download. Scroll to change the finish.'}
+            ? 'Coupé-Studie. Im Code gebaut, kein Modell-Download. Das Finish wechselt von selbst; Scrollen steuert es.'
+            : 'Coupe study. Built in code, no model download. The finish cycles on its own; scroll to control it.'}
         </p>
         <div className="cinematic-host" ref={hostRef} aria-hidden="true" />
         {!ready && (
