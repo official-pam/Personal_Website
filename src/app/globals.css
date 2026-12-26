@@ -1190,3 +1190,61 @@ html[data-theme="light"] .cinematic-load small{color:#bdbdbd}
  .cinematic-head{top:84px;left:7%;right:7%}
  .cinematic-caption{left:7%}
 }
+
+/* ---- Audit fix round (26 Dec): gold letter accents, character picker,
+   visible project status, GitHub activity. Gold is flat, letters only:
+   no gradients, no glow, no shimmer. Rest of UI stays black/white/grey.
+   Contrast: #c9a227 on black 8.7:1; #7a5c00 on light 5.6:1. ---- */
+:root{--gold:#c9a227}
+html[data-theme="light"]{--gold:#7a5c00}
+.hero h1 em{color:var(--gold)}
+.overline i{background:var(--gold);box-shadow:none}
+.kicker{color:var(--gold)}
+.section-index span:first-child{color:var(--gold)}
+.discipline-num{color:var(--gold)}
+.project-row .project-number{color:var(--gold)}
+.project-row .project-status{font-size:9px;color:var(--gold)}
+html[data-theme="light"] .project-status{color:var(--gold)}
+.timeline-label span:first-child{color:var(--gold)}
+.timeline-entry p{font-size:9px}
+.timeline-date{font-size:9px}
+.project-arrow-none{color:#666666}
+html[data-theme="light"] .project-arrow-none{color:#999999}
+.live-clock{font-variant-numeric:tabular-nums}
+
+/* Character picker: AUTO keeps the scroll face-to-robot; FACE/ROBOT pin
+   the hero character instantly. Light mode stays robot-only — picking
+   FACE there returns to dark (handled in Experience.tsx). */
+.character-picker{display:inline-flex;margin-top:30px;border:1px solid var(--line)}
+.character-option{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;background:transparent;border:0;border-right:1px solid var(--line);color:var(--muted);font:9px var(--mono);letter-spacing:.11em;cursor:pointer;text-decoration:none}
+.character-option:last-child{border-right:0}
+.character-option:hover{color:var(--ink)}
+.character-option:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.character-option.is-active{color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+html:not([data-theme="light"]) .hero[data-character="robot"] .hero-helmet-layer{clip-path:inset(0);opacity:1;visibility:visible}
+html:not([data-theme="light"]) .hero[data-character="robot"] .hero-model-credit{opacity:1;visibility:visible}
+html.hero-scrolled:not([data-theme="light"]) .hero[data-character="face"] .hero-helmet-layer{clip-path:inset(0 0 0 100%);opacity:0;visibility:hidden}
+html.hero-scrolled:not([data-theme="light"]) .hero[data-character="face"] .hero-model-credit{opacity:0;visibility:hidden}
+
+/* Recently shipped on GitHub: calm proof list, refreshed daily. */
+.github-activity{margin-top:44px;border-top:1px solid var(--line);padding-top:20px}
+.github-activity-title{margin:0 0 14px;font:9px var(--mono);letter-spacing:.11em;color:var(--gold)}
+.github-activity ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 36px}
+.github-activity li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;min-height:32px}
+.github-activity a{color:var(--ink);font-size:13px;text-decoration:none}
+.github-activity a:hover{color:var(--gold)}
+.github-activity-meta{font:9px var(--mono);letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.github-activity-note{margin:14px 0 0;font-size:11px;color:var(--muted)}
+
+@media(max-width:700px){
+ .project-row{grid-template-columns:34px 1fr 44px;padding:14px 0}
+ .project-row .project-status{display:block;grid-column:2;grid-row:2;text-align:left;font-size:9px;margin-top:6px}
+ .project-row .project-arrow{grid-column:3;grid-row:1}
+ .character-picker{display:flex;width:max-content;max-width:100%}
+ .character-option{padding:0 12px}
+ .github-activity ul{grid-template-columns:1fr}
+}
+/* Earlier flat-accent rule used !important; gold letters win explicitly. */
+.hero h1 em{color:var(--gold)!important}
+.overline i{background:var(--gold)!important;box-shadow:none!important;animation:none!important}
+html[data-theme="light"] .kicker,html[data-theme="light"] .section-index span:first-child,html[data-theme="light"] .discipline-num,html[data-theme="light"] .project-row .project-number,html[data-theme="light"] .timeline-label span:first-child{color:var(--gold)}
