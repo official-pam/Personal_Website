@@ -1194,9 +1194,10 @@ html[data-theme="light"] .cinematic-load small{color:#bdbdbd}
 /* ---- Audit fix round (26 Dec): gold letter accents, character picker,
    visible project status, GitHub activity. Gold is flat, letters only:
    no gradients, no glow, no shimmer. Rest of UI stays black/white/grey.
-   Contrast: #c9a227 on black 8.7:1; #7a5c00 on light 5.6:1. ---- */
-:root{--gold:#c9a227}
-html[data-theme="light"]{--gold:#7a5c00}
+   Deep bronze gold (Emmanuel picked shade 2, 26 Dec — the old gold read yellow
+   as flat letters). Contrast: #a67c44 on #0a0a0a 5.3:1; #7d5a28 on #f7f7f7 5.8:1. ---- */
+:root{--gold:#a67c44}
+html[data-theme="light"]{--gold:#7d5a28}
 .hero h1 em{color:var(--gold)}
 .overline i{background:var(--gold);box-shadow:none}
 .kicker{color:var(--gold)}
