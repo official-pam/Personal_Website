@@ -129,8 +129,10 @@ export default function NativeModel({ spec, locale }: { spec: NativeModelSpec; l
       ?.saveData;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion) setAutoRotate(false);
-    const lowPower=(navigator.hardwareConcurrency||8)<=2||((navigator as Navigator&{deviceMemory?:number}).deviceMemory||8)<=2;
-    if (saveData || reduceMotion || lowPower) {
+    // Only explicit signals gate the studies. A guessed "low power" check
+    // (core count / deviceMemory) wrongly left normal phones on posters —
+    // same bug class PR #13 fixed for the coupe.
+    if (saveData || reduceMotion) {
       setNeedsConsent(true);
       if (reduceMotion) {
         playingRef.current = false;

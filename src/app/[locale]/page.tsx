@@ -2,6 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ViewTransition } from 'react';
 import Experience from '../../components/Experience';
+import { getGithubActivity } from '../../lib/github-activity';
+
+// Daily revalidation: the GitHub activity sync refreshes itself, the
+// page otherwise stays static. See lib/github-activity.ts.
+export const revalidate = 86400;
 
 const copy = {
   en: {
@@ -54,11 +59,12 @@ export default async function LocalizedHome({
 }) {
   const { locale } = await params;
   if (locale !== 'en' && locale !== 'de') notFound();
+  const githubActivity = await getGithubActivity();
   // Crossfade the whole scene on locale switch (EN <-> DE) instead of a
   // hard cut. Browsers without the View Transitions API just navigate.
   return (
     <ViewTransition>
-      <Experience locale={locale} />
+      <Experience locale={locale} githubActivity={githubActivity} />
     </ViewTransition>
   );
 }

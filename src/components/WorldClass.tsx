@@ -22,30 +22,17 @@ export function toast(message:string){window.dispatchEvent(new CustomEvent('pam-
 
 export function LiveDetails({locale}:{locale:Locale}){
  const [time,setTime]=useState('');
- const [counts,setCounts]=useState([0,0,0]);
- const ref=useRef<HTMLDivElement|null>(null);
+ // Final values at rest: no count-up from 00, first frame reads correct.
+ const counts=[8,6,6];
  useEffect(()=>{
   const fmt=new Intl.DateTimeFormat(locale==='en'?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Africa/Lagos'});
   const tick=()=>setTime(fmt.format(new Date()));
   tick();const id=setInterval(tick,1000);return()=>clearInterval(id);
  },[locale]);
- useEffect(()=>{
-  const el=ref.current;if(!el)return;
-  const targets=[8,6,6];
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setCounts(targets);return;}
-  let raf=0;const io=new IntersectionObserver(entries=>{
-   if(!entries[0].isIntersecting)return;io.disconnect();
-   const start=performance.now();
-   const step=(now:number)=>{const p=Math.min(1,(now-start)/1100);const e=1-Math.pow(1-p,3);
-    setCounts(targets.map(t=>Math.round(t*e)));if(p<1)raf=requestAnimationFrame(step);};
-   raf=requestAnimationFrame(step);
-  },{threshold:.4});
-  io.observe(el);return()=>{io.disconnect();cancelAnimationFrame(raf);};
- },[]);
  const labels=locale==='en'?['journey stops','disciplines','projects']:['Stationen','Disziplinen','Projekte'];
  return (
-  <div className="live-details" ref={ref}>
-   <span className="live-clock"><i className="live-dot"/>Abuja, Nigeria · {time||'--:--:--'} WAT</span>
+  <div className="live-details">
+   <span className="live-clock"><i className="live-dot"/>Abuja, Nigeria{time?` · ${time}`:''} WAT</span>
    <span className="live-stats">
     {counts.map((c,i)=><span key={i}><b>{String(c).padStart(2,'0')}</b> {labels[i]}</span>)}
    </span>
